@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perps, RWAs and Hyperliquid: The Perpetuals Desk (v4.0, Dec 13, 2026)</title>
+<meta name="description" content="A field guide to perpetual futures, on-chain finance and Hyperliquid for US traders and builders. Edition v4.0, as of December 13, 2026.">
+<meta name="author" content="Somnath Banerjee, Mosaic AI Solutions">
+<meta name="doc-version" content="4.0">
+<meta name="doc-timestamp" content="2026-12-13 10:38 IST">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#182226; --ink-soft:#4A5A5E; --paper:#F1F4F3; --paper-raised:#FFFFFF;
+    --border:rgba(24,34,38,.13);
+    --accent:#0E7C86; --accent-strong:#0A5A62; --accent-soft:#DCEEEF;
+    --amber:#B5691E; --amber-soft:#F5E6D2;
+    --long:#187A4E; --long-soft:#DCEFE3;
+    --short:#B03B24; --short-soft:#F6DFD8;
+    --violet:#6B4FA0; --violet-soft:#EAE3F5;
+    --shadow:0 1px 2px rgba(24,34,38,.06), 0 8px 24px -12px rgba(24,34,38,.18);
+    --disp:"Fraunces", Georgia, serif;
+    --body:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  :root[data-theme="dark"]{
+    --ink:#E7EDEC; --ink-soft:#9FB0AE; --paper:#0E1517; --paper-raised:#16201F;
+    --border:rgba(231,237,236,.14);
+    --accent:#57C7CE; --accent-strong:#8FDDE1; --accent-soft:rgba(87,199,206,.14);
+    --amber:#E3A458; --amber-soft:rgba(227,164,88,.13);
+    --long:#4FC98A; --long-soft:rgba(79,201,138,.13);
+    --short:#E88571; --short-soft:rgba(232,133,113,.13);
+    --violet:#B7A0E8; --violet-soft:rgba(183,160,232,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 30px -14px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.62; -webkit-font-smoothing:antialiased;}
+  h1,h2,h3,h4{font-family:var(--disp); text-wrap:balance; margin:0; color:var(--ink);}
+  a{color:var(--accent);}
+  ::selection{background:var(--accent-soft);}
+  .num, td, .stat b{font-variant-numeric:tabular-nums;}
+
+  /* layout */
+  .shell{max-width:1260px; margin:0 auto; display:grid; grid-template-columns:260px minmax(0,1fr);}
+  @media (max-width:980px){ .shell{grid-template-columns:1fr;} }
+  nav.toc{position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto; padding:32px 18px 40px 28px; border-right:1px solid var(--border);}
+  @media (max-width:980px){ nav.toc{position:static; height:auto; border-right:none; border-bottom:1px solid var(--border); padding:20px 24px;} }
+  .toc-brand{display:flex; align-items:center; gap:10px; margin-bottom:20px;}
+  .toc-mark{width:30px; height:30px; border-radius:8px; background:var(--accent); flex:none; display:grid; place-items:center; color:#fff; font-family:var(--mono); font-weight:600; font-size:13px;}
+  .toc-brand-text{font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; color:var(--ink-soft); text-transform:uppercase; line-height:1.3;}
+  .toc ul{list-style:none; margin:0; padding:0;}
+  .toc a{display:block; padding:7px 10px; margin:1px 0; border-radius:7px; font-size:13.5px; font-weight:600; color:var(--ink); text-decoration:none;}
+  .toc a .n{font-family:var(--mono); color:var(--accent); margin-right:8px; font-size:12px;}
+  .toc a.upd .n{color:var(--violet);}
+  .toc a:hover{background:var(--accent-soft);}
+  .toc-foot{margin-top:22px; padding-top:16px; border-top:1px solid var(--border); font-size:11.5px; color:var(--ink-soft); font-family:var(--mono); line-height:1.7;}
+  main{min-width:0; padding:48px 48px 100px; max-width:860px;}
+  @media (max-width:640px){ main{padding:32px 18px 80px;} }
+
+  /* toolbar */
+  .toolbar{position:fixed; top:12px; right:14px; z-index:50; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; max-width:96vw;}
+  .toolbar button{font-family:var(--mono); font-size:12px; border:1px solid var(--border); background:var(--paper-raised); color:var(--ink); padding:7px 11px; border-radius:8px; cursor:pointer; box-shadow:var(--shadow);}
+  .toolbar button:hover{border-color:var(--accent);}
+  .toolbar button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .toolbar .hidden{display:none;}
+  @media (max-width:980px){ .toolbar{position:sticky; top:0; right:auto; max-width:none; padding:8px 12px; background:var(--paper); border-bottom:1px solid var(--border);} .toolbar button{box-shadow:none;} }
+  body.editing main [contenteditable="true"]{outline:1px dashed var(--amber); outline-offset:4px; border-radius:4px;}
+  body.editing .edit-banner{display:block;}
+  .edit-banner{display:none; position:sticky; top:0; z-index:40; background:var(--amber-soft); color:var(--ink); border-bottom:1px solid var(--amber); padding:8px 16px; font-size:13px; text-align:center;}
+  .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:60;}
+  .toast.show{opacity:1;}
+
+  /* masthead */
+  .kicker{font-family:var(--mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:600;}
+  header.masthead{margin-bottom:36px;}
+  header.masthead h1{font-size:clamp(32px,5vw,48px); font-weight:600; margin:10px 0 14px; line-height:1.08;}
+  header.masthead p.lede{font-size:17.5px; color:var(--ink-soft); max-width:60ch; margin:0 0 20px;}
+  .stamp{display:flex; flex-wrap:wrap; gap:8px; font-family:var(--mono); font-size:11.5px;}
+  .stamp span{border:1px solid var(--border); border-radius:100px; padding:5px 12px; color:var(--ink-soft); background:var(--paper-raised);}
+  .stamp span.v{color:#fff; background:var(--accent); border-color:var(--accent);}
+
+  /* callouts */
+  .note{border:1px solid var(--border); background:var(--paper-raised); border-radius:12px; padding:16px 20px; margin:18px 0; font-size:15px;}
+  .note.new{border-color:var(--violet); background:var(--violet-soft);}
+  .note.new > strong:first-child, .note.new h4{color:var(--violet);}
+  .note.warn{border-color:var(--amber); background:var(--amber-soft);}
+  .note.warn h4{color:var(--amber);}
+  .note.good{border-color:var(--long); background:var(--long-soft);}
+  .note h4{font-family:var(--body); font-size:13px; text-transform:uppercase; letter-spacing:.08em; margin:0 0 6px;}
+  .note ul, .note ol{margin:6px 0 0; padding-left:20px;}
+  .note li{margin:4px 0;}
+  .tag{display:inline-block; font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:5px; background:var(--violet-soft); color:var(--violet); font-weight:600; vertical-align:2px; margin-left:6px;}
+  .tag.amber{background:var(--amber-soft); color:var(--amber);}
+
+  /* sections */
+  section.sec{padding:52px 0 8px; border-top:1px solid var(--border); margin-top:40px;}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:10px;}
+  .sec-head .no{font-family:var(--mono); font-size:13px; color:#fff; background:var(--accent); border-radius:6px; padding:3px 8px;}
+  .sec-head h2{font-size:clamp(26px,3.4vw,34px); font-weight:600;}
+  .sec-intro{color:var(--ink-soft); font-size:16.5px; margin:4px 0 22px;}
+  h3.q{font-size:21px; font-weight:600; margin:34px 0 10px; display:flex; gap:10px; align-items:baseline;}
+  h3.q::before{content:"Q"; font-family:var(--mono); font-size:12px; color:var(--accent); border:1px solid var(--accent); border-radius:5px; padding:1px 6px; flex:none; position:relative; top:-2px;}
+  h4.sub{font-family:var(--body); font-size:15px; font-weight:700; margin:22px 0 6px;}
+  p{margin:10px 0;}
+  sup a{font-family:var(--mono); font-size:10.5px; text-decoration:none; padding:0 2px;}
+  sup a::before{content:"["} sup a::after{content:"]"}
+
+  /* tables */
+  .tbl{overflow-x:auto; margin:16px 0; border:1px solid var(--border); border-radius:12px; background:var(--paper-raised);}
+  table{border-collapse:collapse; width:100%; font-size:14px;}
+  th, td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--border); vertical-align:top;}
+  th{font-family:var(--mono); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); background:var(--accent-soft); font-weight:600;}
+  tr:last-child td{border-bottom:none;}
+  td.r, th.r{text-align:right;}
+  .pill{display:inline-block; font-family:var(--mono); font-size:11px; padding:2px 8px; border-radius:100px; font-weight:600; white-space:nowrap;}
+  .pill.ok{background:var(--long-soft); color:var(--long);}
+  .pill.no{background:var(--short-soft); color:var(--short);}
+  .pill.wait{background:var(--amber-soft); color:var(--amber);}
+  .caption{font-size:12.5px; color:var(--ink-soft); margin:6px 2px 18px;}
+
+  /* stats */
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:16px 0;}
+  .stat{background:var(--paper-raised); border:1px solid var(--border); border-radius:12px; padding:14px 14px 12px; box-shadow:var(--shadow); text-decoration:none; color:var(--ink); display:block;}
+  .stat b{display:block; font-family:var(--disp); font-size:26px; font-weight:600; color:var(--accent-strong); line-height:1.1;}
+  :root[data-theme="dark"] .stat b{color:var(--accent);}
+  .stat span{display:block; font-size:12.5px; color:var(--ink-soft); margin-top:4px; line-height:1.4;}
+  a.stat:hover{border-color:var(--accent);}
+
+  /* worked example */
+  .worked{border-left:4px solid var(--accent); background:var(--paper-raised); border-radius:0 12px 12px 0; padding:14px 18px; margin:18px 0; box-shadow:var(--shadow);}
+  .worked h4{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin:0 0 6px;}
+  .calc{font-family:var(--mono); font-size:13.5px; background:var(--accent-soft); border-radius:8px; padding:10px 12px; margin:8px 0; white-space:pre-wrap; line-height:1.55;}
+
+  /* bars */
+  .chart{background:var(--paper-raised); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin:16px 0; box-shadow:var(--shadow);}
+  .chart .t{font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:12px; font-weight:600;}
+  .bar{display:grid; grid-template-columns:150px 1fr 82px; align-items:center; gap:10px; margin:7px 0; font-size:13.5px;}
+  @media (max-width:560px){ .bar{grid-template-columns:96px 1fr 70px; font-size:12.5px;} }
+  .bar .track{height:18px; background:var(--accent-soft); border-radius:5px; overflow:hidden;}
+  .bar .fill{height:100%; background:var(--accent); border-radius:5px;}
+  .bar .fill.alt{background:var(--violet);} .bar .fill.amb{background:var(--amber);} .bar .fill.neg{background:var(--short);} .bar .fill.pos{background:var(--long);}
+  .bar .v{font-family:var(--mono); font-size:12.5px; text-align:right;}
+  figure{margin:18px 0;}
+  figure svg{width:100%; height:auto; display:block; background:var(--paper-raised); border:1px solid var(--border); border-radius:12px;}
+  figcaption{font-size:12.5px; color:var(--ink-soft); margin-top:6px;}
+  svg text{font-family:var(--body); fill:var(--ink);}
+  svg .soft{fill:var(--ink-soft);} svg .acc{fill:var(--accent);} svg .accbg{fill:var(--accent-soft);} svg .vio{fill:var(--violet);} svg .viobg{fill:var(--violet-soft);}
+  svg .amb{fill:var(--amber);} svg .ambbg{fill:var(--amber-soft);} svg .lng{fill:var(--long);} svg .lngbg{fill:var(--long-soft);} svg .sht{fill:var(--short);} svg .shtbg{fill:var(--short-soft);}
+  svg .line{stroke:var(--ink-soft); stroke-width:1.5; fill:none;} svg .aline{stroke:var(--accent); stroke-width:2; fill:none;}
+  svg .card{fill:var(--paper); stroke:var(--border);}
+
+  /* steps */
+  ol.steps{counter-reset:s; list-style:none; padding:0; margin:14px 0;}
+  ol.steps > li{counter-increment:s; position:relative; padding:10px 0 10px 46px; border-bottom:1px dashed var(--border);}
+  ol.steps > li:last-child{border-bottom:none;}
+  ol.steps > li::before{content:counter(s); position:absolute; left:0; top:10px; width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; font-family:var(--mono); font-size:13px; display:grid; place-items:center; font-weight:600;}
+  ol.steps b{display:block;}
+
+  /* cards */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin:14px 0;}
+  .card{background:var(--paper-raised); border:1px solid var(--border); border-radius:12px; padding:14px 16px; text-decoration:none; color:var(--ink); display:block;}
+  a.card:hover{border-color:var(--accent);}
+  .card .k{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600;}
+  .card h5{font-family:var(--body); font-size:15px; margin:4px 0 4px;}
+  .card p{font-size:13px; color:var(--ink-soft); margin:0;}
+  .card .u{font-family:var(--mono); font-size:11.5px; color:var(--accent); margin-top:6px; display:block; word-break:break-all;}
+
+  /* timeline */
+  .tl{border-left:2px solid var(--accent); margin:14px 0 14px 8px; padding-left:18px;}
+  .tl div{position:relative; margin:10px 0; font-size:14.5px;}
+  .tl div::before{content:""; position:absolute; left:-25px; top:7px; width:10px; height:10px; border-radius:50%; background:var(--accent);}
+  .tl div.nw::before{background:var(--violet);}
+  .tl b{font-family:var(--mono); font-size:12.5px; color:var(--accent-strong); margin-right:6px;}
+  :root[data-theme="dark"] .tl b{color:var(--accent);}
+
+  pre{background:#0E1517; color:#D6E4E2; border-radius:10px; padding:14px 16px; overflow-x:auto; font-family:var(--mono); font-size:12.5px; line-height:1.55;}
+  pre .c{color:#7FA6A2;}
+  code{font-family:var(--mono); font-size:.9em; background:var(--accent-soft); padding:1px 5px; border-radius:4px;}
+  pre code{background:none; padding:0;}
+
+  /* refs */
+  ol.refs{font-size:13.5px; padding-left:28px;}
+  ol.refs li{margin:5px 0; scroll-margin-top:70px;}
+  ol.refs li:target{background:var(--amber-soft); border-radius:4px;}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media (max-width:700px){ .two{grid-template-columns:1fr;} }
+
+  /* author */
+  .author-card{display:grid; grid-template-columns:120px 1fr; gap:22px; background:var(--paper-raised); border:1px solid var(--border); border-radius:16px; padding:22px; box-shadow:var(--shadow);}
+  @media (max-width:560px){ .author-card{grid-template-columns:1fr;} }
+  .author-photo{width:120px; height:120px; border-radius:50%; object-fit:cover; border:3px solid var(--accent-soft);}
+  .author-card h3{font-size:24px;}
+  .author-card .role{font-family:var(--mono); font-size:12.5px; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; margin:2px 0 10px;}
+  .links{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .links a{font-size:13px; border:1px solid var(--border); border-radius:100px; padding:6px 12px; text-decoration:none; color:var(--ink); background:var(--paper);}
+  .links a:hover{border-color:var(--accent);}
+  footer.site{margin-top:40px; padding-top:20px; border-top:1px solid var(--border); font-size:12.5px; color:var(--ink-soft); font-family:var(--mono); line-height:1.8;}
+  blockquote{margin:16px 0; padding:4px 18px; border-left:3px solid var(--violet); font-family:var(--disp); font-size:19px; color:var(--ink);}
+  @media print{ .toolbar, nav.toc, .edit-banner{display:none !important;} .shell{display:block;} main{max-width:none; padding:0 10px;} section.sec{break-inside:auto;} .chart,.worked,.tbl,figure{break-inside:avoid;} }
+</style>
+</head>
+<body>
+<div class="edit-banner">Edit mode: click any text in the guide to change it. Use <b>Save</b> to keep edits in this browser, or <b>Download</b> to save a new HTML file.</div>
+<div class="toolbar" role="toolbar" aria-label="Page tools">
+  <button id="btnEdit" type="button" title="Turn editing on or off">✎ Edit</button>
+  <button id="btnSave" type="button" class="hidden" title="Save edits in this browser">Save</button>
+  <button id="btnDownload" type="button" title="Download this page, with any edits, as an HTML file">⬇ Download</button>
+  <button id="btnReset" type="button" class="hidden" title="Discard saved edits">Reset</button>
+  <button id="btnTheme" type="button" title="Switch light or dark">◐</button>
+  <button id="btnPrint" type="button" title="Print or save as PDF">Print</button>
+</div>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <div class="toc-brand"><div class="toc-mark">SB</div><div class="toc-brand-text">The Perpetuals Desk<br>Blockchain Banerjee</div></div>
+  <ul>
+    <li><a href="#takeaways"><span class="n">00</span>Key takeaways</a></li>
+    <li><a href="#perps"><span class="n">01</span>Perpetuals, plainly</a></li>
+    <li><a href="#hyperliquid" class="upd"><span class="n">02</span>Hyperliquid</a></li>
+    <li><a href="#tokenomics" class="upd"><span class="n">03</span>Fees, buybacks, ETFs &amp; PURR</a></li>
+    <li><a href="#trading" class="upd"><span class="n">04</span>Trading, step by step (US)</a></li>
+    <li><a href="#architecture"><span class="n">05</span>Architecture &amp; the RWA thesis</a></li>
+    <li><a href="#stockperps" class="upd"><span class="n">06</span>Stock perps: $201B, zero shares</a></li>
+    <li><a href="#build"><span class="n">07</span>Building on Hyperliquid</a></li>
+    <li><a href="#analytics"><span class="n">08</span>Perp &amp; RWA analytics</a></li>
+    <li><a href="#injective" class="upd"><span class="n">09</span>Injective</a></li>
+    <li><a href="#lessons"><span class="n">10</span>Ten years of perp lessons</a></li>
+    <li><a href="#roadmap" class="upd"><span class="n">11</span>Roadmap for our team</a></li>
+    <li><a href="#refs"><span class="n">12</span>Sources</a></li>
+    <li><a href="#about"><span class="n">—</span>About the author</a></li>
+  </ul>
+  <div class="toc-foot">Version 4.0<br>Data as of Dec 13, 2026<br>Built 2026-12-13 10:38 IST<br><span style="color:var(--violet)">●</span> updated this edition</div>
+</nav>
+
+<main id="doc">
+<header class="masthead">
+  <div class="kicker" contenteditable="false">A field guide · Edition v4.0</div>
+  <h1>Perps, RWAs and Hyperliquid</h1>
+  <p class="lede">How perpetual futures work, why they are spreading from crypto into stocks, oil and gold, where a US trader can use them today, how Hyperliquid became the leading on-chain venue, who is wrapping its token, what could go wrong, and how a blockchain and AI team can build on it.</p>
+  <div class="stamp">
+    <span class="v">v4.0</span>
+    <span>As of: Dec 13, 2026</span>
+    <span>Built: 2026-12-13 10:38 IST</span>
+    <span>Supersedes v3 (Oct 21, 2026)</span>
+    <span>For: traders, builders, executives</span>
+  </div>
+</header>
+
+<div class="note new">
+  <strong>What changed since the October 21 edition</strong>
+  <ul>
+    <li><b>Robinhood perps went live on Dec 8</b> for eligible US customers (8 coins including HYPE, up to 10x), but orders route to an affiliated venue in Slovenia, not a US exchange.<sup><a href="#r5">5</a></sup></li>
+    <li><b>The CFTC cleared single-stock perps on Nov 3.</b> Kalshi went live the same day; a Cboe- and Citadel Securities-backed group sued, and a judge said the challengers are likely to win on the law while refusing to halt trading.<sup><a href="#r8">8</a></sup><sup><a href="#r9">9</a></sup></li>
+    <li><b>Two onshore routes to Hyperliquid are now on file:</b> ICE (NYSE's owner) with trade.xyz (Oct 29) and Payward/Bitnomial (Sep 16). PURR applied for a futures-broker licence (Nov 5). The CFTC chair said there will be no special exemptions (Nov 19).<sup><a href="#r11">11</a></sup><sup><a href="#r12">12</a></sup><sup><a href="#r15">15</a></sup></li>
+    <li><b>Stock perps beat tokenized stocks about 5 to 1:</b> $201B of stock, ETF and index perps traded on Hyperliquid in Q3 against about $37B of tokenized stocks across every venue Dune tracks (new Section 6).<sup><a href="#r19">19</a></sup></li>
+    <li><b>Price down, revenue up.</b> HYPE trades near $60 (about 39% below its Sept 23 high) in a broad crypto sell-off, yet Hyperliquid set a weekly revenue record of $32.8M (Nov 30 to Dec 6).<sup><a href="#r17">17</a></sup><sup><a href="#r18">18</a></sup></li>
+    <li><b>HYPE ETF assets fell to about $280M</b> from about $480M at Sept 30, mostly because HYPE fell. Fidelity formed a Hyperliquid fund trust (Nov 19).<sup><a href="#r21">21</a></sup><sup><a href="#r23">23</a></sup></li>
+  </ul>
+</div>
+
+<!-- ============ 00 TAKEAWAYS ============ -->
+<section class="sec" id="takeaways" style="border-top:none; margin-top:10px; padding-top:20px;">
+  <div class="sec-head"><span class="no">00</span><h2>Key takeaways</h2></div>
+  <ol class="steps">
+    <li><b>Perps are the dominant crypto derivative, and they are moving on-chain.</b> 2025 perp volume was about $85T on centralized exchanges and $6.4T on-chain. Hyperliquid alone did $343B in the 30 days to Dec 8, nearly four times the next DEX, Lighter.<sup><a href="#r2">2</a></sup><sup><a href="#r17">17</a></sup></li>
+    <li><b>Real-world assets are arriving through perps, not tokens.</b> In Q3 2026, equities overtook commodities on Hyperliquid's builder markets (58.8% of HIP-3 volume), and stock perps out-traded all tokenized stocks about 5 to 1.<sup><a href="#r16">16</a></sup><sup><a href="#r19">19</a></sup></li>
+    <li><b>US access is regulated and custodial, and it widened this quarter.</b> Coinbase (Jul 2025), Kraken (Jun 2026), Robinhood (Dec 8, 2026) and Kalshi (stock perps, Nov 3) are live. Hyperliquid itself still excludes US persons.<sup><a href="#r4">4</a></sup><sup><a href="#r5">5</a></sup><sup><a href="#r8">8</a></sup></li>
+    <li><b>Onshore Hyperliquid is a licensing question, not a technology question.</b> The CFTC says register or partner; ICE/trade.xyz and Payward/Bitnomial are the two filed routes. Neither is approved, and a CME lawsuit is pending.<sup><a href="#r10">10</a></sup><sup><a href="#r11">11</a></sup></li>
+    <li><b>The token economics run on volume, plus a new floor.</b> About 97% to 99% of fees buy back HYPE. Q3 revenue was $190.9M (+21.7% QoQ), with $17.3M from USDC reserve income that does not depend on volume.<sup><a href="#r16">16</a></sup></li>
+    <li><b>Wall Street wrappers are small and price-driven.</b> Three US HYPE ETFs hold about $280M (1.95% of HYPE supply) against $66B in Bitcoin ETFs. PURR holds about 38.9M HYPE bought at an average of $56.35, close to today's price.<sup><a href="#r15">15</a></sup><sup><a href="#r21">21</a></sup></li>
+    <li><b>Price the risks.</b> Oracle failures (Ventuals, May 2026), court challenges to US perps, concentration in one HIP-3 deployer (trade.xyz ~98% of HIP-3 volume), regulator warnings abroad (Hong Kong, Nov 18), and a token that sits about 39% below its high.<sup><a href="#r11">11</a></sup><sup><a href="#r13">13</a></sup><sup><a href="#r48">48</a></sup></li>
+    <li><b>Builders can earn without running an exchange.</b> Builder codes pay up to 0.1% of routed perp orders; a HIP-3 market needs 500,000 HYPE staked (about $30M at $60).<sup><a href="#r31">31</a></sup><sup><a href="#r32">32</a></sup></li>
+  </ol>
+</section>
+
+<!-- ============ 01 PERPS ============ -->
+<section class="sec" id="perps">
+  <div class="sec-head"><span class="no">01</span><h2>Perpetuals, plainly</h2></div>
+  <p class="sec-intro">A perpetual future ("perp") is the instrument behind most of the leverage in crypto. Get this mechanism solid first: the same math applies on Coinbase, Robinhood, Kalshi and Hyperliquid.</p>
+
+  <h3 class="q">What is perpetual futures trading, and why is it such a big deal?</h3>
+  <p><b>A regular futures contract</b> fixes a price for a set expiry date, like a forward-dated invoice. <b>A perpetual future never expires.</b> You can hold it for an hour or three years. It behaves like leveraged trading in the asset, except you never own the coin, share or barrel: you own a contract whose value tracks it.</p>
+  <p>A contract with no expiry has nothing forcing its price back to the real ("spot") price, so exchanges add a <b>funding rate</b>: a small payment between buyers and sellers every hour or every few hours.<sup><a href="#r1">1</a></sup></p>
+
+  <figure>
+    <svg viewBox="0 0 760 250" role="img" aria-label="Funding rate see-saw: when the perp trades above spot, longs pay shorts; below spot, shorts pay longs">
+      <rect x="20" y="20" width="340" height="150" rx="12" class="lngbg"/>
+      <text x="40" y="50" font-size="13" font-weight="700" class="lng" style="fill:var(--long)">PERP TRADES ABOVE SPOT</text>
+      <text x="40" y="74" font-size="13" class="soft">Too many buyers pushed the price up</text>
+      <text x="40" y="112" font-size="20" font-weight="700">Longs pay shorts →</text>
+      <text x="40" y="146" font-size="12.5" class="soft">Holding a long gets costly, so some close</text>
+      <rect x="400" y="20" width="340" height="150" rx="12" class="shtbg"/>
+      <text x="420" y="50" font-size="13" font-weight="700" style="fill:var(--short)">PERP TRADES BELOW SPOT</text>
+      <text x="420" y="74" font-size="13" class="soft">Too many sellers pushed the price down</text>
+      <text x="420" y="112" font-size="20" font-weight="700">← Shorts pay longs</text>
+      <text x="420" y="146" font-size="12.5" class="soft">Holding a short gets costly, so some close</text>
+      <rect x="230" y="190" width="300" height="44" rx="10" class="accbg"/>
+      <text x="380" y="217" font-size="14" font-weight="700" text-anchor="middle">Result: perp price is pulled back to spot</text>
+    </svg>
+    <figcaption>Fig. 1. The funding see-saw that keeps a contract with no expiry date tied to a real-world price. Hyperliquid settles funding hourly; many exchanges settle every 8 hours.</figcaption>
+  </figure>
+
+  <div class="worked">
+    <h4>Worked example: funding on a $10,000 position</h4>
+    <p>You are long $10,000 of BTC and funding is +0.01% for the period.</p>
+    <div class="calc">$10,000 × 0.01% = $1.00 you pay, per period
+Hourly settlement (Hyperliquid): up to 24 periods a day
+8-hour settlement (many CEXs): 3 periods a day → $3.00 a day, about $90 a month</div>
+    <p>Small each time, but it adds up on a position held for weeks. If funding is negative you are paid instead.</p>
+  </div>
+
+  <p>Why this matters so much:</p>
+  <ul>
+    <li><b>Leverage without a loan.</b> Post $1,000 of margin and control a $10,000 position; the exchange nets your margin against your open risk in real time.</li>
+    <li><b>It is how the world trades crypto.</b> Perps are about 93% of crypto derivatives volume.<sup><a href="#r39">39</a></sup></li>
+    <li><b>It is spreading to everything.</b> In 2026 perps moved into stocks, oil, gold and indices, and regulators, exchanges (CME, ICE, Kalshi, Coinbase, Kraken, Robinhood) and Hyperliquid are now competing for that flow.</li>
+  </ul>
+
+  <div class="worked">
+    <h4>Worked example: a $1,000, 10x BTC perp trade</h4>
+    <p>BTC is $48,000. You open a <b>long</b> with $1,000 margin at <b>10x</b>.</p>
+    <div class="stats">
+      <div class="stat"><b>$10,000</b><span>Position size (margin × leverage)</span></div>
+      <div class="stat"><b>0.2083 BTC</b><span>Exposure ($10,000 ÷ $48,000)</span></div>
+      <div class="stat"><b>~9 to 10%</b><span>Adverse move that wipes out the margin (venue-specific)</span></div>
+    </div>
+    <div class="calc">BTC +5% → $50,400:  $10,000 × 5% = +$500  → +50% on your $1,000
+BTC −5% → $45,600:  $10,000 × 5% = −$500  → −50% on your $1,000
+BTC −9%ish        → liquidation: the exchange force-closes before losses exceed margin</div>
+    <p>Leverage multiplies both directions. The numbers are illustrative.</p>
+  </div>
+
+  <h3 class="q">Why are perps suddenly so interesting?</h3>
+  <ol>
+    <li><b>Scale, and a shift on-chain.</b> CoinGecko puts 2025 perp volume at $85.3T on centralized exchanges and $6.38T on-chain, roughly four times the 2024 on-chain figure.<sup><a href="#r2">2</a></sup></li>
+    <li><b>Perps reached equities.</b> Binance reports that 14 AI-stock perps out-traded its BTC/USDT perp for the first time on Nov 11, and Hyperliquid's stock perps traded $201B in Q3.<sup><a href="#r19">19</a></sup><sup><a href="#r24">24</a></sup></li>
+    <li><b>The US wall came down, partly.</b> The CFTC approved US-listed crypto perps in May 2026 and single-stock perps on Nov 3, 2026. Both approvals are now being fought in court.<sup><a href="#r8">8</a></sup><sup><a href="#r10">10</a></sup></li>
+  </ol>
+
+  <h3 class="q">Can I trade crypto perps from the US?</h3>
+  <p><b>Yes, on a short list of CFTC-regulated or CFTC-registered channels.</b> Not on the offshore platforms, and not through wallet front-ends that route to Hyperliquid.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Venue</th><th>US status</th><th>What it actually is</th></tr></thead>
+    <tbody>
+      <tr><td><b>Coinbase Financial Markets</b></td><td><span class="pill ok">Live · Jul 2025</span></td><td>"Perpetual-style" futures with a 5-year expiry, up to 10x intraday, inside a Coinbase account. Single-stock perps filed, pending.<sup><a href="#r7">7</a></sup></td></tr>
+      <tr><td><b>Kraken Derivatives US</b></td><td><span class="pill ok">Live · Jun 15, 2026</span></td><td>True no-expiry perps listed on Bitnomial (Kraken's parent owns it), via a CFTC-registered broker.<sup><a href="#r4">4</a></sup></td></tr>
+      <tr><td><b>Robinhood Derivatives</b><span class="tag">new</span></td><td><span class="pill ok">Live · Dec 8, 2026</span></td><td>BTC, ETH, SOL, XRP, DOGE, ADA, LINK and HYPE perps, 24/7, up to 10x. Robinhood (a US futures broker) holds the account; orders route to Bitstamp Financial Services, an affiliate authorized in Slovenia.<sup><a href="#r5">5</a></sup><sup><a href="#r6">6</a></sup></td></tr>
+      <tr><td><b>Kalshi</b><span class="tag">new</span></td><td><span class="pill ok">Live · BTC May 2026; stocks Nov 3</span></td><td>A CFTC-approved Bitcoin perp, and since Nov 3 perps on about 50 US stocks and ETFs (over $300M traded in its first days).<sup><a href="#r8">8</a></sup><sup><a href="#r9">9</a></sup></td></tr>
+      <tr><td><b>CME Group</b></td><td><span class="pill wait">Dated futures</span></td><td>The most institutional venue. Contracts still expire and roll; CME is suing the CFTC over perps.<sup><a href="#r10">10</a></sup></td></tr>
+      <tr><td><b>Binance, Bybit, OKX, Hyperliquid, MetaMask Perps, Phantom perps</b></td><td><span class="pill no">Blocked</span></td><td>Offshore, or Hyperliquid-routed, products that exclude US persons. A VPN breaches their terms and removes your protections.<sup><a href="#r45">45</a></sup><sup><a href="#r46">46</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note warn">
+    <h4>Read the fine print on Robinhood</h4>
+    Robinhood's own risk disclosure says the CFTC does not supervise the Slovenia-authorized venue the way it supervises a US exchange, and money sent abroad is subject to foreign law, including insolvency law. Through Dec 31 the fee is 0.005% commission plus a 0.005% venue fee per trade. Maximum leverage is 10x on all eight coins, with position caps of $1M (BTC, ETH, SOL, XRP) or $100K (DOGE, ADA, LINK, HYPE).<sup><a href="#r5">5</a></sup>
+  </div>
+
+  <div class="note warn">
+    <h4>Live legal uncertainty</h4>
+    <ul>
+      <li><b>CME v. CFTC</b> (crypto perps, D.D.C.): both sides moved for summary judgment Nov 20; responses are due Dec 14. No ruling yet. The Hyperliquid Policy Center filed a brief for the CFTC on Dec 4.<sup><a href="#r10">10</a></sup></li>
+      <li><b>Capital Markets Alliance v. CFTC</b> (stock perps, S.D.N.Y.): Judge Caproni found the challengers likely to succeed because the contracts "appear to satisfy the definition of a swap", but denied a restraining order.<sup><a href="#r9">9</a></sup></li>
+    </ul>
+    Treat US perps as live but legally contested.
+  </div>
+</section>
+
+<!-- ============ 02 HYPERLIQUID ============ -->
+<section class="sec" id="hyperliquid">
+  <div class="sec-head"><span class="no">02</span><h2>Hyperliquid</h2></div>
+  <p class="sec-intro">The venue most responsible for turning perps from a crypto niche into a mainstream financial story: what it is, why it leads, and the path to the US.</p>
+
+  <h3 class="q">What is Hyperliquid?</h3>
+  <p>Hyperliquid is a purpose-built Layer-1 blockchain that runs a <b>fully on-chain order book</b>, the same kind of matching engine a stock exchange uses, instead of the liquidity pools most DeFi exchanges use. It has two halves:</p>
+  <ul>
+    <li><b>HyperCore</b>: the trading engine. Order book, matching, margin and liquidation run on-chain at speeds that feel like a centralized exchange.</li>
+    <li><b>HyperEVM</b>: a Solidity-compatible smart-contract layer next to HyperCore. Hardhat and Foundry work; contracts can read live prices and positions and send trading actions.</li>
+  </ul>
+  <p>It is non-custodial (connect a wallet, no account or KYC to trade), lists hundreds of perp markets, and through HIP-3 now lists stocks, commodities, indices and FX. Through HIP-4 it lists prediction ("outcome") markets.<sup><a href="#r28">28</a></sup><sup><a href="#r42">42</a></sup><sup><a href="#r43">43</a></sup></p>
+
+  <h3 class="q">Where did it come from?</h3>
+  <p>Jeff Yan, a former Hudson River Trading quant, ran a market-making firm (Chameleon), then built Hyperliquid after FTX collapsed. The core team is about 11 people and raised no outside capital.<sup><a href="#r36">36</a></sup></p>
+  <div class="tl">
+    <div><b>Jun 2023</b>Mainnet order book goes live; the HLP vault bootstraps liquidity.</div>
+    <div><b>Nov 29, 2024</b>HYPE genesis: 310M HYPE (31% of the 1B supply) airdropped; no venture allocation.</div>
+    <div><b>Feb 2025</b>HyperEVM launches.</div>
+    <div><b>Oct 13, 2025</b>HIP-3: anyone meeting the stake can deploy perp markets.</div>
+    <div><b>Mar 18, 2026</b>trade.xyz licenses the S&amp;P 500 for an index perp.</div>
+    <div><b>May 2026</b>HIP-4 outcome markets go live (May 2); first US spot HYPE ETFs list (May 12 and 15).</div>
+    <div><b>Sep 23, 2026</b>HYPE all-time high: $97.96.</div>
+    <div class="nw"><b>Oct 29, 2026</b>ICE (NYSE's owner) partners with trade.xyz to run regulated US perps on Hyperliquid technology and takes a minority stake.<sup><a href="#r12">12</a></sup></div>
+    <div class="nw"><b>Nov 5, 2026</b>PURR's subsidiary applies to be a US futures commission merchant (FCM).<sup><a href="#r15">15</a></sup></div>
+    <div class="nw"><b>Nov 18 to 19, 2026</b>Hong Kong's SFC lists Hyperliquid as a suspicious platform; CFTC chair: "register or partner".<sup><a href="#r11">11</a></sup></div>
+    <div class="nw"><b>Dec 4, 2026</b>Hyperliquid names post-quantum cryptography "a top priority", proposal due Q1 2027.<sup><a href="#r51">51</a></sup></div>
+    <div class="nw"><b>Dec 8, 2026</b>Robinhood's US perps go live with HYPE on the list; Hyperliquid posts a record revenue week.<sup><a href="#r5">5</a></sup><sup><a href="#r17">17</a></sup></div>
+  </div>
+
+  <h3 class="q">Why is Hyperliquid such a big deal?</h3>
+  <div class="stats">
+    <a class="stat" href="#r17"><b>$343B</b><span>Perp volume, 30 days to Dec 8, about 3.9x Lighter ($88.8B)</span></a>
+    <a class="stat" href="#r17"><b>#3</b><span>30-day revenue of all 1,467 protocols DefiLlama tracks ($95.7M), behind only Tether and Circle</span></a>
+    <a class="stat" href="#r16"><b>$16.76B</b><span>Record open interest at end of Q3 2026 (+79.9% QoQ)</span></a>
+    <a class="stat" href="#r16"><b>65,161</b><span>Average daily traders in Q3, a third straight record</span></a>
+    <a class="stat" href="#r16"><b>35.9%</b><span>Share of Q3 volume from builder-deployed (HIP-3) markets</span></a>
+    <a class="stat" href="#r27"><b>#1</b><span>On-chain revenue, Jan 1 to Sep 15, 2026 ($429M) among projects CoinGecko tracks</span></a>
+  </div>
+  <p class="caption">Click a tile to jump to its source. Providers define volume and revenue differently; compare within a source.</p>
+  <p>The structural point: Hyperliquid proved a fully on-chain order book can match a centralized exchange on speed and depth while staying transparent. Multicoin measured its BTC book at about $3.1M within 1 basis point of mid versus Binance's $2.3M.<sup><a href="#r25">25</a></sup> Pantera calls it the venue to "house all of finance".<sup><a href="#r26">26</a></sup></p>
+
+  <div class="chart">
+    <div class="t">30-day perp volume, top on-chain venues (to Dec 8, 2026, $B)</div>
+    <div class="bar"><span>Hyperliquid</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">$343.4B</span></div>
+    <div class="bar"><span>Lighter</span><div class="track"><div class="fill alt" style="width:25.9%"></div></div><span class="v">$88.8B</span></div>
+  </div>
+  <p class="caption">Source: DefiLlama via crypto.news, Dec 8, 2026.<sup><a href="#r17">17</a></sup> Check DefiLlama /perps for the full live ranking.</p>
+
+  <h3 class="q">When was HYPE listed on Robinhood and Coinbase?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Event</th><th>Date</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>HYPE genesis</td><td>Nov 29, 2024</td><td>Airdrop; no public sale.</td></tr>
+      <tr><td>Robinhood (spot)</td><td>During 2025</td><td>Added to Robinhood Crypto; exact date not documented in available sources.</td></tr>
+      <tr><td>Coinbase</td><td>Jan 29, 2026</td><td>Added to Coinbase's listing roadmap. Confirm spot status on Coinbase's own asset page.</td></tr>
+      <tr><td>US spot ETFs</td><td>May 12 to Jun 3, 2026</td><td>THYP (21Shares), BHYP (Bitwise), HYPG (Grayscale).</td></tr>
+      <tr><td>Robinhood (US perps)<span class="tag">new</span></td><td>Dec 8, 2026</td><td>HYPE perp live, up to 10x, $100K position cap.<sup><a href="#r5">5</a></sup></td></tr>
+      <tr><td>Fidelity<span class="tag">new</span></td><td>Nov 19, 2026</td><td>Fidelity Hyperliquid Fund trust formed in Delaware; no SEC registration statement yet.<sup><a href="#r23">23</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="q">When will Hyperliquid come onshore in the US?</h3>
+  <p><b>No date exists, but the shape is now clear.</b> The CFTC chair said on Nov 19 that on-chain venues must either register (exchange, clearinghouse, broker) or partner with someone registered: "We're not going to treat you differently ... because it's onchain."<sup><a href="#r11">11</a></sup> Two partner routes are filed, both using HIP-3's ability to run a separate, permissioned order book on Hyperliquid's engine.</p>
+
+  <figure>
+    <svg viewBox="0 0 760 300" role="img" aria-label="Two proposed onshore routes: Payward/Bitnomial and ICE/trade.xyz, both pending approval">
+      <rect x="20" y="20" width="720" height="56" rx="10" class="accbg"/>
+      <text x="380" y="46" font-size="15" font-weight="700" text-anchor="middle">Hyperliquid engine (HyperCore) · HIP-3 lets an operator run its own order book</text>
+      <text x="380" y="66" font-size="12" class="soft" text-anchor="middle">Offshore books stay offshore; a US book needs its own US buyers and sellers</text>
+      <rect x="40" y="104" width="320" height="150" rx="12" class="viobg"/>
+      <text x="60" y="130" font-size="14" font-weight="700" style="fill:var(--violet)">Route A · Payward (Kraken)</text>
+      <text x="60" y="154" font-size="12.5">Exchange &amp; clearing: Bitnomial</text>
+      <text x="60" y="174" font-size="12.5">Customer accounts: NinjaTrader Clearing</text>
+      <text x="60" y="194" font-size="12.5">Markets: HIP-3, starting with Payward's</text>
+      <text x="60" y="222" font-size="12.5" class="soft">Announced Sep 16, 2026</text>
+      <text x="60" y="242" font-size="12.5" font-weight="700" style="fill:var(--amber)">Status: awaiting CFTC approval</text>
+      <rect x="400" y="104" width="320" height="150" rx="12" class="viobg"/>
+      <text x="420" y="130" font-size="14" font-weight="700" style="fill:var(--violet)">Route B · ICE + trade.xyz</text>
+      <text x="420" y="154" font-size="12.5">Operator: ICE, via a separate retail</text>
+      <text x="420" y="174" font-size="12.5">venue and clearing structure</text>
+      <text x="420" y="194" font-size="12.5">Access: futures brokers; OKX JV later</text>
+      <text x="420" y="222" font-size="12.5" class="soft">Announced Oct 29, 2026</text>
+      <text x="420" y="242" font-size="12.5" font-weight="700" style="fill:var(--amber)">Status: approvals pending</text>
+      <text x="380" y="285" font-size="12.5" text-anchor="middle" class="soft">Also filed: PURR's HypeStrat Markets FCM application (Nov 5). Template: Backpack won DCM + DCO (Nov 16) and FCM (Nov 18).</text>
+    </svg>
+    <figcaption>Fig. 2. The two filed routes to onshore Hyperliquid-based markets, as of Dec 13, 2026.<sup><a href="#r11">11</a></sup><sup><a href="#r12">12</a></sup><sup><a href="#r13">13</a></sup><sup><a href="#r14">14</a></sup></figcaption>
+  </figure>
+  <p>A practical caution from the CryptoSlate analysis: a US book on Hyperliquid technology does <b>not</b> inherit trade.xyz's offshore liquidity (about $4.9B a day). It must attract its own market makers.<sup><a href="#r13">13</a></sup> Meanwhile, Hyperliquid's own app still blocks US users, and regulators abroad are tightening: Hong Kong's SFC added it to its suspicious-platform list on Nov 18, after earlier concerns in the UK and Singapore.<sup><a href="#r11">11</a></sup></p>
+
+  <h3 class="q">How can a blockchain and AI team participate?</h3>
+  <div class="two">
+    <div class="note good"><h4>Lane A · Build (open to a US team)</h4>
+      <ol>
+        <li>Front-end or bot with a <b>builder code</b>: up to 0.1% of routed perp orders (Section 7).</li>
+        <li><b>HyperEVM dApps</b> and vaults with standard Solidity tooling.</li>
+        <li><b>Data and AI tooling</b>: risk monitors, oracle-quality checks, agentic execution inside hard limits.</li>
+        <li><b>Compliance tooling</b> for the coming onshore venues (KYC, surveillance, ERC-3643-style permissioning).</li>
+        <li><b>HIP-3 market</b> for an asset nobody serves (500,000 HYPE stake; capital-heavy).</li>
+      </ol>
+    </div>
+    <div class="note warn"><h4>Lane B · Trade (blocked for US persons)</h4>
+      Building tools or bots is different from <i>trading as a US person</i> on Hyperliquid's markets, which the platform restricts. Do not use a VPN. Get legal advice on whether a product you operate makes you a venue or broker. Trade onshore through Section 4's venues until an approved route exists.
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 TOKENOMICS ============ -->
+<section class="sec" id="tokenomics">
+  <div class="sec-head"><span class="no">03</span><h2>Fees, buybacks, ETFs and PURR</h2></div>
+  <p class="sec-intro">The four questions investors keep asking: what the buybacks really do, how the HYPE ETFs compare with Bitcoin and Ethereum ETFs, what PURR teaches us after MicroStrategy, and why Bitwise's CIO is so vocal.</p>
+
+  <h3 class="q">What is the significance of buybacks and fees?</h3>
+  <p>Roughly <b>97% to 99% of Hyperliquid's trading fees</b> go to an Assistance Fund that buys HYPE on the open market and removes it from circulation. Since August a second source joined: about 90% of the yield on USDC reserves (the "Aligned Quote Asset" framework), which pays even when volume is quiet.<sup><a href="#r16">16</a></sup><sup><a href="#r17">17</a></sup></p>
+
+  <figure>
+    <svg viewBox="0 0 760 210" role="img" aria-label="Buyback flywheel">
+      <rect x="20" y="70" width="140" height="64" rx="12" class="accbg"/><text x="90" y="98" font-size="14" font-weight="700" text-anchor="middle">Trading</text><text x="90" y="118" font-size="12" text-anchor="middle" class="soft">volume</text>
+      <rect x="200" y="70" width="150" height="64" rx="12" class="accbg"/><text x="275" y="98" font-size="14" font-weight="700" text-anchor="middle">Protocol fees</text><text x="275" y="118" font-size="12" text-anchor="middle" class="soft">~97–99% routed</text>
+      <rect x="390" y="70" width="160" height="64" rx="12" class="viobg"/><text x="470" y="98" font-size="14" font-weight="700" text-anchor="middle">Assistance Fund</text><text x="470" y="118" font-size="12" text-anchor="middle" class="soft">buys HYPE</text>
+      <rect x="590" y="70" width="150" height="64" rx="12" class="lngbg"/><text x="665" y="98" font-size="14" font-weight="700" text-anchor="middle">Supply down</text><text x="665" y="118" font-size="12" text-anchor="middle" class="soft">price support</text>
+      <path d="M160 102 H200 M350 102 H390 M550 102 H590" class="aline"/>
+      <rect x="300" y="12" width="250" height="40" rx="10" class="ambbg"/><text x="425" y="37" font-size="12.5" text-anchor="middle">+ USDC reserve yield (from Aug 27)</text>
+      <path d="M470 52 V70" class="aline"/>
+      <text x="380" y="166" font-size="12.5" text-anchor="middle" class="soft">Bull market: more volume → more buybacks.  Bear market: less volume → fewer buybacks.</text>
+      <text x="380" y="188" font-size="12.5" text-anchor="middle" class="soft">Crash days are an exception: liquidations spike fees (Dec 3, 2026 was a record $9.2M revenue day).</text>
+    </svg>
+    <figcaption>Fig. 3. The buyback flywheel: mostly volume-funded, partly volume-independent since August 2026.</figcaption>
+  </figure>
+
+  <div class="chart">
+    <div class="t">Quarterly protocol revenue ($M)</div>
+    <div class="bar"><span>Q3 2025</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">$356.7M</span></div>
+    <div class="bar"><span>Q4 2025</span><div class="track"><div class="fill" style="width:82.7%"></div></div><span class="v">$295.0M</span></div>
+    <div class="bar"><span>Q1 2026</span><div class="track"><div class="fill" style="width:61%"></div></div><span class="v">$217.5M</span></div>
+    <div class="bar"><span>Q2 2026</span><div class="track"><div class="fill" style="width:56.6%"></div></div><span class="v">$201.8M</span></div>
+    <div class="bar"><span>Q3 2026</span><div class="track"><div class="fill alt" style="width:53.5%"></div></div><span class="v">$190.9M</span></div>
+  </div>
+  <p class="caption">Q3 2025 to Q2 2026: OAK Research gross protocol revenue. Q3 2026: Hyperliquid Research Collective protocol revenue (purple), which shows +21.7% QoQ on its own series; definitions differ, so read the trend within each source.<sup><a href="#r16">16</a></sup><sup><a href="#r35">35</a></sup></p>
+
+  <div class="worked">
+    <h4>Worked example: Q3 2026 buybacks, and why the same dollars bought fewer tokens</h4>
+    <div class="calc">Assistance Fund spend, Q3 2026:      $148.68M
+HYPE bought:                         2.04M tokens
+Average price:   $148.68M ÷ 2.04M  = $72.9 per HYPE
+Per day:         $148.68M ÷ 92     ≈ $1.6M a day
+
+USDC reserve income (Aug 27 to Sep 30): $17.26M  → about $0.5M a day that does not depend on volume</div>
+    <p>Spending rose 5.7% from Q2, yet the fund bought 26.4% fewer tokens because the price was higher. At today's ~$60, the same $1.6M a day buys about 26,700 HYPE instead of about 21,900: <b>buybacks retire more supply when the price is low</b>, which is the built-in counter-cyclical part of the design.<sup><a href="#r16">16</a></sup></p>
+  </div>
+
+  <div class="worked">
+    <h4>Worked example: buybacks versus scheduled unlocks</h4>
+    <p>The December 6 core-contributor unlock was <i>scheduled</i> at 9.92M HYPE (about $661M at $66.64). Tokenomist found the amount actually prepared for release was under 1% of that, and the November 6 distribution was just 180,000 tokens.<sup><a href="#r17">17</a></sup><sup><a href="#r52">52</a></sup></p>
+    <div class="calc">If the full 9.92M were sold:  9.92M ÷ ~26,700 bought per day ≈ 372 days of buybacks to absorb it
+Actual release (&lt;1%):         &lt;99,200 HYPE ≈ under 4 days of buybacks</div>
+    <p>Lesson: size unlocks by what is <b>actually transferred</b>, not the schedule on paper.</p>
+  </div>
+
+  <div class="note">
+    <h4>Revenue rose while the price fell</h4>
+    Hyperliquid's best week ever ($32.8M revenue, $42.9M fees, Nov 30 to Dec 6) came during a crypto sell-off: about two-thirds landed Dec 3 to Dec 5 as Bitcoin fell, and Dec 3 alone ($9.2M) beat the Oct 10, 2025 liquidation day. Volatility is good for an exchange's revenue even when it is bad for its token.<sup><a href="#r17">17</a></sup><sup><a href="#r24">24</a></sup>
+  </div>
+
+  <h3 class="q">How do the HYPE ETFs compare with Bitcoin and Ethereum ETFs?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Fund</th><th>Issuer</th><th>Launched</th><th class="r">Fee</th><th class="r">AUM, Dec 11</th><th class="r">Cum. net flow</th><th class="r">Daily volume</th></tr></thead>
+    <tbody>
+      <tr><td><b>HYPG</b></td><td>Grayscale (staking)</td><td>Jun 3, 2026</td><td class="r">0.29%</td><td class="r">$144.7M</td><td class="r">+$152.5M</td><td class="r">$1.6M</td></tr>
+      <tr><td><b>BHYP</b></td><td>Bitwise (staking)</td><td>May 15, 2026</td><td class="r">0.34%</td><td class="r">$103.7M</td><td class="r">+$101.8M</td><td class="r">$6.0M</td></tr>
+      <tr><td><b>THYP</b></td><td>21Shares (staking)</td><td>May 12, 2026</td><td class="r">0.30%</td><td class="r">$31.4M</td><td class="r">+$3.5M</td><td class="r">$1.1M</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">Source: Coinperps, data to Dec 11, 2026.<sup><a href="#r21">21</a></sup> HYPG overtook BHYP as the largest fund; at Sept 30 the three held $196.8M, $193.1M and $90.8M (about $480M).<sup><a href="#r23">23</a></sup></p>
+
+  <div class="tbl"><table>
+    <thead><tr><th>US spot ETF complex</th><th class="r">HYPE</th><th class="r">Bitcoin</th><th class="r">Ethereum</th><th class="r">Solana</th></tr></thead>
+    <tbody>
+      <tr><td>Funds</td><td class="r">3</td><td class="r">11</td><td class="r">11</td><td class="r">6</td></tr>
+      <tr><td>Assets under management</td><td class="r">$279.8M</td><td class="r">$66.30B</td><td class="r">$14.81B</td><td class="r">$813M</td></tr>
+      <tr><td>Cumulative net inflow</td><td class="r">+$257.8M</td><td class="r">+$50.28B</td><td class="r">+$10.50B</td><td class="r">+$1.62B</td></tr>
+      <tr><td>Net flow, last 30 days</td><td class="r neg" style="color:var(--short)">−$18.7M</td><td class="r" style="color:var(--short)">−$5.13B</td><td class="r" style="color:var(--short)">−$1.05B</td><td class="r" style="color:var(--short)">−$20.7M</td></tr>
+      <tr><td>Net flow, last 7 days</td><td class="r" style="color:var(--long)">+$0.5M</td><td class="r" style="color:var(--long)">+$571.3M</td><td class="r" style="color:var(--short)">−$21.7M</td><td class="r" style="color:var(--short)">−$14.6M</td></tr>
+      <tr><td>Share of the asset's supply held</td><td class="r">1.95%</td><td class="r">5.49%</td><td class="r">3.86%</td><td class="r">2.37%</td></tr>
+      <tr><td>Lowest fee</td><td class="r">0.29%</td><td class="r">0.00% to 0.15%</td><td class="r">0.15%</td><td class="r">0.19%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">Coinperps, Dec 11, 2026. November 2026 was the heaviest month of Bitcoin ETF selling on record (−$5.01B to Nov 25).<sup><a href="#r21">21</a></sup></p>
+
+  <div class="worked">
+    <h4>Worked example: how much of the ETF drop was price, and how much was selling?</h4>
+    <div class="calc">AUM Sept 30:  ≈ $480M  (HYPE ≈ $90)
+AUM Dec 11:   ≈ $280M  (HYPE ≈ $60)
+Total change: −$200M  (−42%)
+
+Price effect: HYPE −33% × $480M ≈ −$160M
+Flow effect:  the remainder      ≈ −$40M of net redemptions</div>
+    <p>About four-fifths of the decline is the token price, not investors leaving. Approximate: dates and HYPE prices are rounded.</p>
+  </div>
+
+  <h3 class="q">What are PURR's risks and rewards, and the lessons from MicroStrategy?</h3>
+  <p><b>Hyperliquid Strategies (Nasdaq: PURR)</b> is a HYPE treasury company, "the MicroStrategy playbook pointed at HYPE", chaired by former Barclays CEO Bob Diamond. Its latest results (quarter to Sep 30, reported Nov 5):<sup><a href="#r15">15</a></sup></p>
+  <div class="stats">
+    <div class="stat"><b>38.9M</b><span>HYPE held by Oct 28 (29.3M at June 30)</span></div>
+    <div class="stat"><b>$56.35</b><span>Blended cost per HYPE</span></div>
+    <div class="stat"><b>$620.6M</b><span>Quarterly net income, mostly $803M of unrealized gains</span></div>
+    <div class="stat"><b>$245M</b><span>Cash, no debt; $911M raised in the quarter</span></div>
+  </div>
+  <div class="worked">
+    <h4>Worked example: the cushion has nearly gone</h4>
+    <div class="calc">Value at Sept 30 (HYPE ≈ $90):  38.9M × $90    ≈ $3.50B
+Value at Dec 11 (HYPE ≈ $60):   38.9M × $60    ≈ $2.33B   (−$1.17B on paper)
+Cost basis:                     38.9M × $56.35 ≈ $2.19B
+Cushion above cost:             $60 ÷ $56.35 − 1 ≈ 6.5%</div>
+    <p>The same accounting that produced a $620.6M profit in Q3 will produce a large paper <b>loss</b> for Q4 if HYPE stays here. A further ~6% fall puts the whole treasury below cost.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 760 190" role="img" aria-label="Reflexivity loop">
+      <rect x="20" y="20" width="350" height="150" rx="12" class="lngbg"/>
+      <text x="40" y="46" font-size="13" font-weight="700" style="fill:var(--long)">UP-CYCLE</text>
+      <text x="40" y="72" font-size="13">HYPE up → paper gains → stock trades at a</text>
+      <text x="40" y="92" font-size="13">premium to NAV → issue shares → buy more</text>
+      <text x="40" y="112" font-size="13">HYPE → index inclusion adds passive buyers</text>
+      <text x="40" y="148" font-size="12" class="soft">Q3 2026: +$620.6M net income</text>
+      <rect x="390" y="20" width="350" height="150" rx="12" class="shtbg"/>
+      <text x="410" y="46" font-size="13" font-weight="700" style="fill:var(--short)">DOWN-CYCLE (same mechanism)</text>
+      <text x="410" y="72" font-size="13">HYPE down → paper gains vanish → premium</text>
+      <text x="410" y="92" font-size="13">compresses or turns to discount → issuing</text>
+      <text x="410" y="112" font-size="13">shares stops working → buybacks of stock</text>
+      <text x="410" y="148" font-size="12" class="soft">Q4 2026: large paper loss likely at ~$60</text>
+    </svg>
+    <figcaption>Fig. 4. PURR's reflexivity loop, the MicroStrategy (MSTR) pattern applied to HYPE.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The premium to NAV is the whole game.</b> You are betting on the premium as well as the token.</li>
+    <li><b>Reflexivity cuts both ways.</b> Raises that amplify gains also amplify losses.</li>
+    <li><b>PURR is also becoming an operator.</b> Its FCM application (HypeStrat Markets) would let it carry customer accounts for onshore Hyperliquid markets: a business line beyond holding the token.<sup><a href="#r15">15</a></sup></li>
+    <li><b>Disclosure check:</b> Pantera, cited in this guide, is an anchor investor in PURR.</li>
+  </ul>
+
+  <h3 class="q">Why does Bitwise CIO Matt Hougan's position matter?</h3>
+  <blockquote>"Amazon started as a bookstore." Hougan's Nov 10 framing: Hyperliquid is building a financial "everything store", starting with crypto perps and expanding into real-world assets and prediction markets.<sup><a href="#r24">24</a></sup></blockquote>
+  <ul>
+    <li><b>It comes from a product sponsor.</b> Bitwise runs BHYP, a regulated ETF; earlier in 2026 Hougan framed Hyperliquid as a "super app" aimed at the roughly $600 trillion global asset market.</li>
+    <li><b>It reframes valuation.</b> If you accept the thesis, HYPE is priced against a slice of global market infrastructure, not against other Layer-1 tokens.</li>
+    <li><b>Weigh the source.</b> Bitwise benefits from HYPE inflows; Hougan himself said "there's no guarantee". BHYP has slipped to second place by assets.<sup><a href="#r21">21</a></sup></li>
+  </ul>
+
+  <h3 class="q">What are the overall risks around HYPE and its ETFs?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Risk</th><th>What happened or the mechanism</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><b>Oracle</b></td><td>May 28, 2026: a SpaceX perp on Ventuals (a HIP-3 deployer) fell 45% in about 30 minutes on a bad price input; 400+ users liquidated. Weekend gaps between last trade, oracle and mark price remain a live issue for stock perps.<sup><a href="#r19">19</a></sup><sup><a href="#r48">48</a></sup></td><td>HIP-3 is now ~36% of volume, so this failure class grows with the bull case.</td></tr>
+      <tr><td><b>Regulation (US)</b></td><td>Two court cases against CFTC perp approvals (CME; Capital Markets Alliance). Onshore routes unapproved.<sup><a href="#r9">9</a></sup><sup><a href="#r10">10</a></sup></td><td>A ruling that perps are swaps would reshape US access.</td></tr>
+      <tr><td><b>Regulation (abroad)</b></td><td>Hong Kong SFC alert (Nov 18), after UK and Singapore concerns.<sup><a href="#r11">11</a></sup></td><td>Geo-blocking can shrink the user base.</td></tr>
+      <tr><td><b>Concentration</b></td><td>trade.xyz runs ~98% of HIP-3 volume; ~27 validators; closed-source core.<sup><a href="#r13">13</a></sup><sup><a href="#r16">16</a></sup></td><td>One deployer or validator set failing hurts the whole stack.</td></tr>
+      <tr><td><b>Market</b></td><td>HYPE ~39% below its high; futures open interest down ~43% from $4B (Oct 30) to $2.3B.<sup><a href="#r18">18</a></sup></td><td>Leverage unwinds can overshoot.</td></tr>
+      <tr><td><b>Insider and conduct</b></td><td>A former Robinhood engineer pleaded guilty (Nov 2026) to trading Hyperliquid perps on confidential listing information.</td><td>Open venues attract information abuse; surveillance matters.</td></tr>
+      <tr><td><b>Wrappers</b></td><td>ETFs add custodian, issuer and staking layers; PURR adds a NAV-premium layer.</td><td>Convenience and tax simplicity at the cost of extra risk layers.</td></tr>
+      <tr><td><b>Technology</b></td><td>Post-quantum migration announced; proposal due Q1 2027.<sup><a href="#r51">51</a></sup></td><td>A long-dated but real upgrade risk for every chain.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 04 TRADING ============ -->
+<section class="sec" id="trading">
+  <div class="sec-head"><span class="no">04</span><h2>Trading, step by step (for a US resident)</h2></div>
+  <p class="sec-intro">A compliant path for a US citizen living in the US: which venue, how to place a first trade, and what to keep on a permanent watchlist. Educational, not investment advice.</p>
+
+  <h3 class="q">Which venue should a US trader choose?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Coinbase</th><th>Kraken</th><th>Robinhood</th><th>Kalshi</th><th>CME (via broker)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Status</b></td><td>Live, Jul 2025</td><td>Live, Jun 2026</td><td>Live, Dec 8, 2026</td><td>Live; stocks Nov 3</td><td>Live</td></tr>
+      <tr><td><b>Contract</b></td><td>5-year dated "perp-style"</td><td>True perp (Bitnomial)</td><td>True perp, routed to Bitstamp (Slovenia)</td><td>True perp</td><td>Dated futures</td></tr>
+      <tr><td><b>Assets</b></td><td>BTC, ETH and more; gold and silver futures</td><td>9 crypto at launch</td><td>8 crypto incl. HYPE</td><td>BTC; ~50 US stocks/ETFs</td><td>Crypto, commodities, indices, rates</td></tr>
+      <tr><td><b>Max leverage</b></td><td>Up to 10x intraday</td><td>Set for US clients</td><td>10x (tiered caps)</td><td>Exchange-set</td><td>Margin schedule</td></tr>
+      <tr><td><b>Fees</b></td><td>From 0.02%</td><td>$0.15/contract/side</td><td>0.005% + 0.005% venue (to Dec 31)</td><td>Exchange-set</td><td>Broker-dependent</td></tr>
+      <tr><td><b>Best for</b></td><td>Simplicity, maturity</td><td>True-perp mechanics; closest to Hyperliquid</td><td>Mass-market convenience</td><td>Stock perps</td><td>Size, commodities, indices</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">Sources: venue announcements and help pages.<sup><a href="#r4">4</a></sup><sup><a href="#r5">5</a></sup><sup><a href="#r7">7</a></sup><sup><a href="#r8">8</a></sup> Terms change; check current contract specs.</p>
+
+  <div class="note good">
+    <h4>Practical recommendation</h4>
+    Start on a venue where the regulated entity <i>and</i> the matching venue are both in the US and the contract terms are explicit. <b>Kraken</b> is the closest onshore analog to Hyperliquid's true-perp mechanics; <b>Coinbase</b> is the simplest; <b>Kalshi</b> is the first live route to <b>stock perps</b>; <b>CME</b> through a futures broker covers commodities and indices. Use <b>Robinhood</b> knowing its venue is offshore. Watch for the ICE and Payward Hyperliquid-based venues in 2027.
+  </div>
+
+  <h3 class="q">What are the actual steps to place a trade?</h3>
+  <ol class="steps">
+    <li><b>Confirm eligibility and open a derivatives account.</b> Spot KYC does not cover derivatives; expect a separate futures agreement, risk disclosures and suitability questions.</li>
+    <li><b>Fund the derivatives wallet.</b> Move USD or approved collateral (often USDC) into the futures account; margin is not pulled from spot automatically.</li>
+    <li><b>Read the contract spec before the marketing name.</b> Expiry or none, contract size, index source, funding interval and cap, and where the venue is regulated.</li>
+    <li><b>Size the position first.</b> Risk 1% to 2% of account equity per trade, whatever leverage the venue allows.</li>
+    <li><b>Set the exit before the entry.</b> Stop-loss, take-profit, and know the liquidation price before the order fills.</li>
+    <li><b>Submit</b> a limit order to control price (or market for an immediate fill); confirm margin ratio once open.</li>
+    <li><b>Track funding</b> every period; on multi-day holds it can matter as much as price.</li>
+    <li><b>Close and reconcile</b> P&amp;L and keep records for tax.</li>
+  </ol>
+
+  <div class="worked">
+    <h4>Worked example: a regulated perp trade end to end</h4>
+    <p>Long 1 BTC of notional at $48,000 with <b>5x</b> leverage, 3% maintenance margin, funding +0.01% per 8 hours.</p>
+    <div class="calc">Margin required:      $48,000 ÷ 5                  = $9,600
+BTC +5% to $50,400:   $48,000 × 5%                 = +$2,400 → +25% on margin
+Approx. liquidation:  $48,000 × (1 − 20% + 3%)     ≈ $39,840  (a ~17% fall)
+Funding cost:         $48,000 × 0.01%              = $4.80 per 8h ≈ $14.40/day
+Risk rule (1%):       on a $100,000 account, stop must cap loss at $1,000
+                      → stop ≈ $48,000 − $1,000    = $47,000 (−2.1%)</div>
+  </div>
+
+  <h3 class="q">What should stay on the permanent watchlist?</h3>
+  <div class="two">
+    <div class="note"><h4>Market and execution</h4><ul>
+      <li>Liquidation cascades in thin hours and weekends (Dec 3 to 5 showed how fast).</li>
+      <li>Funding flips on crowded trades.</li>
+      <li>Weekend gaps on stock perps: the mark can drift from Monday's open.</li>
+      <li>Venue location: US exchange vs offshore affiliate.</li>
+    </ul></div>
+    <div class="note warn"><h4>Legal and regulatory</h4><ul>
+      <li><b>CME v. CFTC</b> ruling (responses due Dec 14) and <b>Capital Markets Alliance v. CFTC</b>.</li>
+      <li>Approval of ICE/trade.xyz, Payward/Bitnomial, PURR's FCM.</li>
+      <li><b>Tax:</b> futures on a CFTC-regulated US exchange are usually Section 1256 contracts (60% long-term / 40% short-term, marked to market at year-end). Whether an offshore-routed product qualifies is a question for your tax adviser.</li>
+      <li>Offshore trading as a US person (VPN, Hyperliquid-routed wallets) is outside these protections.</li>
+      <li>Check <a href="https://www.cftc.gov/" target="_blank" rel="noopener">cftc.gov</a> and <a href="https://www.nfa.futures.org/" target="_blank" rel="noopener">nfa.futures.org</a> (BASIC) to verify any firm.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============ 05 ARCHITECTURE ============ -->
+<section class="sec" id="architecture">
+  <div class="sec-head"><span class="no">05</span><h2>Architecture and the RWA thesis</h2></div>
+  <p class="sec-intro">Why analysts treat Hyperliquid as the leading on-chain candidate to host real-world-asset trading: HyperCore, HIP-3 and HIP-4.</p>
+
+  <h3 class="q">How does HyperCore reach exchange-grade speed on-chain?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Layer</th><th>What it does</th><th>Why it matters for RWA</th></tr></thead>
+    <tbody>
+      <tr><td><b>HyperBFT</b></td><td>HotStuff-style consensus with pipelined rounds; tolerates up to 1/3 faulty validators.</td><td>~0.1s median, ~0.5s p99, one-block finality: a stock trader would not notice it is on-chain.</td></tr>
+      <tr><td><b>HyperCore</b></td><td>A Rust state machine where matching, margin and liquidation are native operations, not smart-contract calls.</td><td>Up to ~200,000 orders/second: enough for institutional flow.</td></tr>
+      <tr><td><b>HyperEVM</b></td><td>EVM layer that reads HyperCore state via precompiles and writes via CoreWriter.</td><td>Vaults, structured products and AI strategies on live RWA prices without leaving the chain. Stablecoins on HyperEVM reached $7.1B in Q3.<sup><a href="#r16">16</a></sup></td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <svg viewBox="0 0 760 270" role="img" aria-label="Hyperliquid stack">
+      <rect x="40" y="214" width="680" height="40" rx="9" class="accbg"/><text x="380" y="239" font-size="14" font-weight="700" text-anchor="middle">HyperBFT consensus · ~0.1s median finality</text>
+      <rect x="40" y="166" width="680" height="40" rx="9" class="accbg"/><text x="380" y="191" font-size="14" font-weight="700" text-anchor="middle">HyperCore · native on-chain order book · ~200k orders/sec</text>
+      <rect x="40" y="118" width="220" height="40" rx="9" class="viobg"/><text x="150" y="143" font-size="13.5" font-weight="700" text-anchor="middle">HIP-3 · perp markets</text>
+      <rect x="270" y="118" width="220" height="40" rx="9" class="viobg"/><text x="380" y="143" font-size="13.5" font-weight="700" text-anchor="middle">HIP-4 · outcome markets</text>
+      <rect x="500" y="118" width="220" height="40" rx="9" class="lngbg"/><text x="610" y="143" font-size="13.5" font-weight="700" text-anchor="middle">HyperEVM · Solidity</text>
+      <rect x="40" y="70" width="680" height="40" rx="9" class="ambbg"/><text x="380" y="95" font-size="13.5" font-weight="700" text-anchor="middle">Permissioned HIP-3 books for regulated operators (proposed: ICE, Bitnomial)</text>
+      <rect x="40" y="22" width="680" height="40" rx="9" class="card"/><text x="380" y="47" font-size="13.5" font-weight="700" text-anchor="middle">Front-ends &amp; builders · trade.xyz · Outcomexyz · Phantom · MetaMask · your app</text>
+    </svg>
+    <figcaption>Fig. 5. One consensus layer and one matching engine underneath every product.</figcaption>
+  </figure>
+
+  <h3 class="q">What is HIP-3, and how does it make Hyperliquid an open listing venue?</h3>
+  <p><b>HIP-3 (builder-deployed perpetuals)</b> lets a qualifying team launch its own perp markets on HyperCore without building an exchange. Live since Oct 13, 2025.<sup><a href="#r31">31</a></sup></p>
+  <div class="stats">
+    <div class="stat"><b>500,000 HYPE</b><span>Slashable stake (~$30M at $60; ~$45M at $90)</span></div>
+    <div class="stat"><b>50%</b><span>Share of trading fees the deployer earns</span></div>
+    <div class="stat"><b>$262B</b><span>HIP-3 volume in Q3 2026 (+23% QoQ)</span></div>
+    <div class="stat"><b>58.8%</b><span>Equities' share of HIP-3 volume in Q3, overtaking commodities</span></div>
+  </div>
+  <div class="chart">
+    <div class="t">HIP-3 volume by quarter ($B)</div>
+    <div class="bar"><span>Q4 2025</span><div class="track"><div class="fill" style="width:4.8%"></div></div><span class="v">$12.7B</span></div>
+    <div class="bar"><span>Q1 2026</span><div class="track"><div class="fill" style="width:50%"></div></div><span class="v">$130.9B</span></div>
+    <div class="bar"><span>Q2 2026</span><div class="track"><div class="fill" style="width:81.3%"></div></div><span class="v">~$213B</span></div>
+    <div class="bar"><span>Q3 2026</span><div class="track"><div class="fill alt" style="width:100%"></div></div><span class="v">$262B</span></div>
+  </div>
+  <p class="caption">Q4 2025 and Q1 2026: CoinGecko RWA Report. Q3 2026: HRC report; Q2 derived from its +23% growth figure.<sup><a href="#r16">16</a></sup><sup><a href="#r29">29</a></sup></p>
+  <div class="chart">
+    <div class="t">HIP-3 volume by asset class, Q3 2026 ($B)</div>
+    <div class="bar"><span>Equities</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">$153.8B</span></div>
+    <div class="bar"><span>Commodities</span><div class="track"><div class="fill amb" style="width:29.6%"></div></div><span class="v">$45.6B</span></div>
+    <div class="bar"><span>Other (indices, FX, crypto)</span><div class="track"><div class="fill alt" style="width:40.7%"></div></div><span class="v">~$62.6B</span></div>
+  </div>
+  <p class="caption">Equities 2.6x the prior quarter; commodities −47.7%. "Other" is the remainder of $262B.<sup><a href="#r16">16</a></sup></p>
+
+  <h3 class="q">And HIP-4?</h3>
+  <p><b>HIP-4 (outcome trading)</b> is Hyperliquid's prediction-market primitive: fully collateralized contracts that settle to 0 or 1 on a real-world event. Mainnet May 2, 2026, with Outcomexyz first. No liquidation risk (max loss is your stake), and because it shares your HyperCore account you can hold a perp and an event hedge in one margin account.<sup><a href="#r28">28</a></sup></p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>HIP-3</th><th>HIP-4</th></tr></thead>
+    <tbody>
+      <tr><td>Product</td><td>Leveraged perpetuals</td><td>Binary outcome contracts</td></tr>
+      <tr><td>Mainnet</td><td>Oct 13, 2025</td><td>May 2, 2026</td></tr>
+      <tr><td>Risk</td><td>Leveraged, liquidatable</td><td>Fully collateralized</td></tr>
+      <tr><td>Deployer stake</td><td>500,000 HYPE</td><td>500,000 HYPE (templates, since Aug 29) → 1,000,000 HYPE (permissionless)</td></tr>
+      <tr><td>Flagship</td><td>trade.xyz</td><td>Outcomexyz</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="q">So why is Hyperliquid the leading global candidate for RWA trading?</h3>
+  <ol class="steps">
+    <li><b>Speed TradFi users will not notice.</b> Sub-second finality and native matching.</li>
+    <li><b>Permissionless listing.</b> A bonded builder can list a stock, commodity or index without an exchange's product committee.</li>
+    <li><b>Nights and weekends.</b> RWA perps trade 24/7 when the underlying market is shut; RWA perps traded $524.8B in Q1 2026 against $313.0B in all of 2025.<sup><a href="#r29">29</a></sup></li>
+    <li><b>One margin account for everything.</b> Perps, outcome hedges and DeFi share collateral.</li>
+    <li><b>Now a path to regulated distribution.</b> Permissioned HIP-3 books let a licensed operator (ICE, Bitnomial) use the engine without opening the offshore book to US users.<sup><a href="#r12">12</a></sup></li>
+  </ol>
+</section>
+
+<!-- ============ 06 STOCK PERPS ============ -->
+<section class="sec" id="stockperps">
+  <div class="sec-head"><span class="no">06</span><h2>Stock perps: $201B traded, zero shares owned</h2></div>
+  <p class="sec-intro">New this edition. Coindoo's Oct 22 report on Dune's data shows which product traders reach for when they want stock exposure on-chain.<sup><a href="#r19">19</a></sup><sup><a href="#r20">20</a></sup></p>
+
+  <div class="chart">
+    <div class="t">Q3 2026 on-chain stock exposure, by product ($B)</div>
+    <div class="bar"><span>Hyperliquid stock, ETF &amp; index perps</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">$201B</span></div>
+    <div class="bar"><span>All tokenized stocks &amp; ETFs (every venue Dune tracks)</span><div class="track"><div class="fill amb" style="width:18.4%"></div></div><span class="v">$37B+</span></div>
+  </div>
+  <p class="caption">Source: Dune, Oct 22, 2026, via Coindoo.<sup><a href="#r19">19</a></sup> Dune counts each perp match once, not once per side.</p>
+
+  <div class="worked">
+    <h4>Worked example: why "5 to 1" compares unlike things</h4>
+    <div class="calc">$201B ÷ $37B ≈ 5.4x
+
+A trader posts $10,000, opens a 5x stock perp ($50,000 notional), and opens and closes it 4 times in a day:
+  volume counted  = $50,000 × 2 sides of each round trip × 4 = $400,000
+  money at risk   = $10,000
+  shares owned    = 0</div>
+    <p>Perp volume is <b>turnover</b>, inflated by leverage and repeat trading; tokenized-stock volume is closer to money changing hands for an asset. Both numbers are real; they measure different things. Note also that Dune's $201B (stocks, ETFs and indices) differs from HRC's $153.8B (equities only) for the same quarter.</p>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Instrument</th><th>What the holder has</th><th>What keeps it tied to the stock</th></tr></thead>
+    <tbody>
+      <tr><td><b>Conventional share</b></td><td>An equity interest with the rights of its share class</td><td>It is the stock</td></tr>
+      <tr><td><b>Tokenized stock</b></td><td>Whatever entitlement the issuer's legal structure defines</td><td>The issuer's backing and redemption terms</td></tr>
+      <tr><td><b>Stock perpetual</b></td><td>A long or short price position; no shares delivered</td><td>Funding payments between longs and shorts</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">Adapted and summarized from Coindoo.<sup><a href="#r19">19</a></sup></p>
+
+  <h4 class="sub">Other facts from the report</h4>
+  <ul>
+    <li>Tokenized stock volume grew almost <b>18x since January</b>; the SEC opened a path for tokenized US stocks to trade on-chain in September.</li>
+    <li>An <b>OKX–ICE</b> joint venture filed to list <b>63 tokenized stocks</b> on OKX's XLayer network.</li>
+    <li><b>Asian stocks</b> were 24% of equity-perp open interest, much of it in memory-chip names (Dune, Sep 30).</li>
+    <li>Most of Hyperliquid's equity, commodity, index and FX exposure sits in <b>HIP-3 markets run by outside teams</b>, which set leverage and the reference price. Two contracts named after the same stock can use different price sources.</li>
+    <li><b>Ripple Prime</b> launched swaps referencing trade.xyz perps in October, giving institutions exposure through a prime broker.</li>
+  </ul>
+  <div class="note warn">
+    <h4>The weekend gap</h4>
+    When the stock market is closed, the last trade, the oracle and the mark price can drift apart. A Saturday print shows what someone just paid, not necessarily the price used for liquidation or Monday's open. Check each market's contract spec for how its oracle updates off-hours.<sup><a href="#r19">19</a></sup>
+  </div>
+  <p><b>What to watch:</b> whether XLayer's tokenized stocks narrow the gap; Dune's Q4 totals; and how far spreads widen between Friday's close and Monday's open on HIP-3 equity markets.</p>
+</section>
+
+<!-- ============ 07 BUILD ============ -->
+<section class="sec" id="build">
+  <div class="sec-head"><span class="no">07</span><h2>Building on Hyperliquid</h2></div>
+  <p class="sec-intro">What the best applications look like, how builder codes turn distribution into revenue, and a step-by-step path for a small team.</p>
+
+  <h3 class="q">What do the best applications look like? The trade.xyz case</h3>
+  <div class="stats">
+    <div class="stat"><b>~98%</b><span>trade.xyz share of HIP-3 volume (98.9% in Q3)</span></div>
+    <div class="stat"><b>$650B+</b><span>Cumulative volume in just over a year</span></div>
+    <div class="stat"><b>~$4.9B</b><span>Daily volume (Nov 2026)</span></div>
+    <div class="stat"><b>ICE stake</b><span>NYSE's owner announced a minority investment (Oct 29)</span></div>
+  </div>
+  <p class="caption">Sources: HRC, CryptoSlate, crypto.news, ICE.<sup><a href="#r12">12</a></sup><sup><a href="#r13">13</a></sup><sup><a href="#r16">16</a></sup></p>
+  <div class="tbl"><table>
+    <thead><tr><th>Category</th><th>Example instruments</th></tr></thead>
+    <tbody>
+      <tr><td>Equities</td><td>NVDA, TSLA, AAPL, MSFT, GOOGL, AMZN, COIN, MSTR, Asian memory-chip names</td></tr>
+      <tr><td>Commodities</td><td>Gold, silver, Brent and WTI, copper, natural gas, uranium</td></tr>
+      <tr><td>Indices</td><td>S&amp;P 500 (licensed), Nasdaq 100, Nikkei 225, KOSPI 200</td></tr>
+      <tr><td>FX</td><td>EUR/USD, USD/JPY</td></tr>
+    </tbody>
+  </table></div>
+  <p>Three design lessons: (1) <b>stay inside the derivative wrapper</b> rather than tokenizing real shares, which avoids securities custody; (2) <b>the front-end custodies nothing</b>; (3) <b>oracle quality is the product</b>, as Ventuals' failure showed. One example: CoinMarketCap reported that trade.xyz's Nvidia perp priced a CEO-related shock within 0.21% of where the stock later opened.</p>
+
+  <h3 class="q">How do builder codes work, and what do they earn?</h3>
+  <ol class="steps">
+    <li><b>The user approves a maximum fee once.</b> Their main wallet signs <code>approveBuilderFee</code> naming your address and a cap (e.g. "0.05%"). Agent wallets cannot do this.</li>
+    <li><b>Your app attaches the code to each order:</b> <code>"builder": {"b": "&lt;address&gt;", "f": &lt;int&gt;}</code>, where <code>f</code> is in tenths of a basis point (f = 10 is 1 bp).</li>
+    <li><b>The fee accrues to you</b> on top of Hyperliquid's fee; claim it from the Referrals page and reconcile with builder fill files.</li>
+  </ol>
+  <div class="stats">
+    <div class="stat"><b>0.1%</b><span>Max builder fee on perps (f = 100)</span></div>
+    <div class="stat"><b>1%</b><span>Max on spot (selling side)</span></div>
+    <div class="stat"><b>10</b><span>Active builder approvals per user</span></div>
+    <div class="stat"><b>100 USDC</b><span>Minimum perps account value for the builder</span></div>
+  </div>
+  <div class="worked">
+    <h4>Worked example: builder-fee economics</h4>
+    <div class="calc">One order:        $10,000 × 0.05% = $5 to you (cap 0.1% → $10)
+Phantom check:    $39.4B volume × 0.05% ≈ $19.7M vs $20.6M reported (May 25, 2026)
+Your plan:        $50M a month routed × 0.05% = $25,000 a month</div>
+    <p>The rate is easy; the volume is the hard part.<sup><a href="#r47">47</a></sup></p>
+  </div>
+
+  <h3 class="q">What are the ways to build, and what does each cost?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Front-end / bot + builder code</th><th>HIP-3 market</th><th>HyperEVM product / AI agent</th></tr></thead>
+    <tbody>
+      <tr><td><b>Capital</b></td><td>Engineering; ≥100 USDC</td><td>500,000 HYPE staked (~$30M), slashable</td><td>Engineering; HYPE for gas</td></tr>
+      <tr><td><b>Time</b></td><td>~6 to 8 weeks (estimate)</td><td>Months (oracle, market makers)</td><td>4 to 8 weeks on top of an app (estimate)</td></tr>
+      <tr><td><b>Earns</b></td><td>Up to 0.1% of perp orders</td><td>Up to 50% of fees on your markets</td><td>Vault, product or service fees</td></tr>
+      <tr><td><b>Main risk</b></td><td>Crowded distribution</td><td>Oracle failure, slashing</td><td>Smart-contract risk</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="q">Step by step: how do you ship an application?</h3>
+  <ol class="steps">
+    <li><b>Pick a lane.</b> Build against existing markets first; reserve HIP-3 for an asset only you can bring.</li>
+    <li><b>Set up the SDK.</b> <code>pip install hyperliquid-python-sdk</code> (official), or the community TypeScript SDK. Endpoints: <code>POST /info</code> (public), <code>POST /exchange</code> (signed), WebSocket <code>wss://api.hyperliquid.xyz/ws</code>.<sup><a href="#r33">33</a></sup></li>
+    <li><b>Prototype read-only on testnet</b> (<code>api.hyperliquid-testnet.xyz</code>; faucet gives mock USDC).</li>
+    <li><b>Use an agent wallet for trading.</b> Main wallet signs <code>approveAgent</code> once; agents expire within 180 days and cannot move funds or approve builder fees.</li>
+    <li><b>Approve the builder fee and trade with the code</b> (example below). Show users the exact address and cap.</li>
+    <li><b>Handle the unglamorous parts:</b> 5 significant figures on prices; size decimals; millisecond nonces per signer; REST weight 1,200/min per IP; reconnect logic.</li>
+    <li><b>Optional HyperEVM contracts:</b> chain ID 999, RPC <code>https://rpc.hyperliquid.xyz/evm</code>; read via precompiles, write via CoreWriter.</li>
+    <li><b>Ambitious path: HIP-3.</b> Stake 500,000 HYPE, define market and oracle, earn up to 50% of fees. Consider the <b>permissioned</b> HIP-3 option if you plan regulated distribution.</li>
+    <li><b>Ship safely.</b> Keys in KMS/HSM, monitoring, independent security review; legal review on US access and geo-blocking.</li>
+  </ol>
+<pre><code><span class="c"># from hyperliquid-python-sdk, examples/basic_builder_fee.py</span>
+approve_result = exchange.approve_builder_fee("0x8c96...7f1D", "0.001%")   <span class="c"># main wallet, once</span>
+
+order_result = exchange.market_open(
+    "ETH", True, 0.05, None, 0.01,
+    builder={"b": "0x8c96...7f1D", "f": 1},   <span class="c"># f=1 is 0.1 bp (demo fee)</span>
+)
+
+<span class="c"># read-only, no authentication</span>
+curl -s -X POST https://api.hyperliquid.xyz/info -H 'Content-Type: application/json' \
+  -d '{"type":"l2Book","coin":"BTC"}'</code></pre>
+  <p class="caption">Official SDK example.<sup><a href="#r34">34</a></sup> Real apps charge more than the demo 0.001% (Phantom ~0.05%); the perp cap is f = 100.</p>
+</section>
+
+<!-- ============ 08 ANALYTICS ============ -->
+<section class="sec" id="analytics">
+  <div class="sec-head"><span class="no">08</span><h2>Perp and RWA analytics</h2></div>
+  <p class="sec-intro">Live dashboards, so you never rely on a snapshot in an article, including this one.</p>
+  <div class="cards">
+    <a class="card" href="https://app.hyperliquid.xyz/stats" target="_blank" rel="noopener"><span class="k">Native</span><h5>Hyperliquid Stats</h5><p>Volume, open interest and fees across every market, including HIP-3 and HIP-4.</p><span class="u">app.hyperliquid.xyz/stats</span></a>
+    <a class="card" href="https://defillama.com/perps" target="_blank" rel="noopener"><span class="k">Aggregator</span><h5>DefiLlama: Perp DEX volume</h5><p>On-chain perp venue volume and rankings.</p><span class="u">defillama.com/perps</span></a>
+    <a class="card" href="https://defillama.com/open-interest" target="_blank" rel="noopener"><span class="k">Aggregator</span><h5>DefiLlama: Open interest</h5><p>OI rankings; HIP-3 markets listed separately.</p><span class="u">defillama.com/open-interest</span></a>
+    <a class="card" href="https://defillama.com/protocol/hyperliquid" target="_blank" rel="noopener"><span class="k">Revenue</span><h5>DefiLlama: Hyperliquid</h5><p>Daily fees, revenue and holder revenue.</p><span class="u">defillama.com/protocol/hyperliquid</span></a>
+    <a class="card" href="https://hl.eco/market-share" target="_blank" rel="noopener"><span class="k">Market share</span><h5>hl.eco: Market share vs CEXs</h5><p>Hyperliquid versus centralized exchanges; buyback and ETF widgets.</p><span class="u">hl.eco/market-share</span></a>
+    <a class="card" href="https://loris.tools/hip3" target="_blank" rel="noopener"><span class="k">HIP-3</span><h5>Loris Tools</h5><p>Volume, traders, fees and OI for builder-deployed markets, by deployer and symbol.</p><span class="u">loris.tools/hip3</span></a>
+    <a class="card" href="https://hyperscreener.asxn.xyz/home" target="_blank" rel="noopener"><span class="k">Analytics</span><h5>ASXN HyperScreener</h5><p>Markets, flows and ecosystem metrics.</p><span class="u">hyperscreener.asxn.xyz</span></a>
+    <a class="card" href="https://app.coinmarketman.com/hypertracker/stats" target="_blank" rel="noopener"><span class="k">Wallets</span><h5>HyperTracker</h5><p>Wallet and whale tracking, cohort analysis.</p><span class="u">coinmarketman.com/hypertracker</span></a>
+    <a class="card" href="https://www.coinperps.com/etf" target="_blank" rel="noopener"><span class="k">ETF flows · new</span><h5>Coinperps ETF tracker</h5><p>Daily flows and AUM for every US spot crypto ETF, including HYPE.</p><span class="u">coinperps.com/etf</span></a>
+    <a class="card" href="https://www.datawallet.com/hyperliquid-etf-tracker" target="_blank" rel="noopener"><span class="k">ETF flows · new</span><h5>Datawallet HYPE ETF tracker</h5><p>Per-fund HYPE held, flows and volume.</p><span class="u">datawallet.com</span></a>
+    <a class="card" href="https://sosovalue.com/" target="_blank" rel="noopener"><span class="k">ETF flows</span><h5>SoSoValue / Farside</h5><p>Daily US spot ETF flows for BTC, ETH and HYPE.</p><span class="u">sosovalue.com</span></a>
+    <a class="card" href="https://dune.com/blog/dune-market-data-feeds-are-live" target="_blank" rel="noopener"><span class="k">Data feed · new</span><h5>Dune market data feeds</h5><p>Spot (200+ venues, 12 chains) and Hyperliquid/Lighter perps feeds, about 1s after the block.</p><span class="u">dune.com/blog</span></a>
+    <a class="card" href="https://dune.com/sealaunch/hyperliquid" target="_blank" rel="noopener"><span class="k">Dune</span><h5>Hyperliquid dashboard</h5><p>Volume, revenue and TVL, including the crypto-versus-RWA split.</p><span class="u">dune.com/sealaunch/hyperliquid</span></a>
+    <a class="card" href="https://dune.com/queries/7717923/11678854" target="_blank" rel="noopener"><span class="k">Dune</span><h5>Cost comparison query</h5><p>Hyperliquid vs Lighter and Aster trading costs.</p><span class="u">dune.com/queries/7717923</span></a>
+    <a class="card" href="https://dune.com/queries/6689536/10534249" target="_blank" rel="noopener"><span class="k">Dune</span><h5>Prediction-market volume</h5><p>Monthly notional, the benchmark for HIP-4.</p><span class="u">dune.com/queries/6689536</span></a>
+    <a class="card" href="https://docs.dune.com/data-catalog/curated/rwa/overview" target="_blank" rel="noopener"><span class="k">RWA data</span><h5>Dune curated RWA dataset</h5><p>Tokenized and synthetic RWA perps across chains.</p><span class="u">docs.dune.com</span></a>
+    <a class="card" href="https://www.theblock.co/data/decentralized-finance/derivatives" target="_blank" rel="noopener"><span class="k">Data</span><h5>The Block: DeFi derivatives</h5><p>DEX-to-CEX volume ratio and Hyperliquid tables.</p><span class="u">theblock.co/data</span></a>
+    <a class="card" href="https://www.coinglass.com/" target="_blank" rel="noopener"><span class="k">Heatmap</span><h5>Coinglass</h5><p>Funding, open interest and liquidation heatmaps.</p><span class="u">coinglass.com</span></a>
+    <a class="card" href="https://www.talos.com/our-solutions/data/market-data-feed" target="_blank" rel="noopener"><span class="k">Institutional</span><h5>Talos market data feed</h5><p>Cross-venue institutional data feed.</p><span class="u">talos.com</span></a>
+    <a class="card" href="https://hypurrscan.io/" target="_blank" rel="noopener"><span class="k">Explorer</span><h5>Hypurrscan</h5><p>Deployers, staking and per-market activity.</p><span class="u">hypurrscan.io</span></a>
+    <a class="card" href="https://trade.xyz/" target="_blank" rel="noopener"><span class="k">App</span><h5>trade.xyz</h5><p>Live books and funding for equity, commodity, index and FX perps.</p><span class="u">trade.xyz</span></a>
+    <a class="card" href="https://mikemcdonald.github.io/eth-defi/" target="_blank" rel="noopener"><span class="k">Community</span><h5>ETH in DeFi</h5><p>Ethereum's role in DeFi, from the author's research index.</p><span class="u">eth-defi</span></a>
+  </div>
+  <h4 class="sub">Research worth reading in full</h4>
+  <div class="cards">
+    <a class="card" href="https://multicoin.capital/2026/06/25/hyperliquid-hype-analysis-and-valuation/" target="_blank" rel="noopener"><span class="k">Valuation</span><h5>Multicoin: HYPE Analysis &amp; Valuation</h5><p>Bear/base/bull 2028 cases; book depth vs Binance.</p></a>
+    <a class="card" href="https://panteracapital.com/rise-of-perps-and-hyperliquid/" target="_blank" rel="noopener"><span class="k">Thesis</span><h5>Pantera: Housing All of Finance</h5><p>Perps as a dominant global instrument (discloses a PURR stake).</p></a>
+    <a class="card" href="https://www.coingecko.com/learn/top-onchain-revenue-crypto-projects-2026" target="_blank" rel="noopener"><span class="k">Revenue</span><h5>CoinGecko: Top on-chain revenue 2026</h5><p>Hyperliquid #1 at $429M (Jan 1 to Sep 15).</p></a>
+    <a class="card" href="https://www.vaneck.com/pl/en/blog/digital-assets/exploring-hyperliquid-redefining-derivatives-trading/?lang=en" target="_blank" rel="noopener"><span class="k">Primer</span><h5>VanEck: Exploring Hyperliquid</h5><p>Institutional primer on the design.</p></a>
+  </div>
+  <div class="note"><h4>Reading these dashboards</h4>Community dashboards are built by individuals, and providers define open interest, volume, fees and revenue differently. Compare trends within a source and cross-check any number that drives a decision against Hyperliquid's native stats.</div>
+</section>
+
+<!-- ============ 09 INJECTIVE ============ -->
+<section class="sec" id="injective">
+  <div class="sec-head"><span class="no">09</span><h2>Injective</h2></div>
+  <p class="sec-intro">The strongest finance-native alternative to Hyperliquid's design, and its own take on RWA perpetuals.<sup><a href="#r30">30</a></sup></p>
+
+  <h3 class="q">What is Injective?</h3>
+  <p><b>A Cosmos-SDK Layer-1 built for finance.</b> Where Hyperliquid is "an exchange with an L1 wrapped around it", Injective is a finance L1 that ships an order book as a chain-level module. Oracle pricing, matching, margin, liquidation and the insurance fund are shared network services, so every app plugs into the same liquidity.</p>
+  <div class="stats">
+    <div class="stat"><b>~650ms</b><span>Block time, instant finality</span></div>
+    <div class="stat"><b>~25,000</b><span>Transactions per second</span></div>
+    <div class="stat"><b>100M INJ</b><span>Fixed max supply; weekly Burn Auction</span></div>
+    <div class="stat"><b>MultiVM</b><span>CosmWasm + EVM (since Nov 11, 2025)</span></div>
+  </div>
+
+  <h3 class="q">What does Injective do in RWA perps?</h3>
+  <p>Its <b>iAssets</b> framework gives position-based exposure: apps can route orders, manage margin and combine exposures without wrapping or pre-funding the underlying stock, commodity or currency.<sup><a href="#r30">30</a></sup></p>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>RWA perp markets</td><td>135, quoted in native USDC: 111 equities, 11 FX, 9 commodities, 2 indices, 2 pre-IPO</td></tr>
+      <tr><td>Cumulative RWA perp volume</td><td>$5.3B+</td></tr>
+      <tr><td>Pre-IPO perps</td><td>Since Oct 1, 2025 (OpenAI, SpaceX, Anthropic references)</td></tr>
+      <tr><td>Tokenized RWAs on chain<span class="tag">new</span></td><td>More than $1B as of November 2026; led all chains in RWA net inflows over a recent period (Everstake)<sup><a href="#r41">41</a></sup></td></tr>
+      <tr><td>Institutional Rail<span class="tag">new</span></td><td>Launched Nov 2, 2026: a dedicated connection for banks, trading firms and enterprises<sup><a href="#r40">40</a></sup></td></tr>
+      <tr><td>Real estate<span class="tag">new</span></td><td>Injective says it is the largest chain for tokenized real estate by represented value (Pentiv, $1.5B+ of on-chain mortgages)<sup><a href="#r40">40</a></sup></td></tr>
+      <tr><td>Flagship front-end</td><td>Helix</td></tr>
+    </tbody>
+  </table></div>
+  <div class="worked">
+    <h4>Worked example: scale check against Hyperliquid</h4>
+    <div class="calc">Injective, cumulative RWA perp volume (since early 2025):  ≈ $5.3B
+Hyperliquid, stock/ETF/index perps in Q3 2026 alone:       ≈ $201B
+Ratio:                                                     ≈ 38x in one quarter</div>
+    <p>Injective's edge is architecture and institutional plumbing (Institutional Rail, tokenized real estate), not trading volume. For a tokenization business, that plumbing may matter more.</p>
+  </div>
+
+  <h3 class="q">What are the other similar projects?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Project</th><th>Chain</th><th>RWA-perp positioning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Hyperliquid</b></td><td>Own L1</td><td>Dominant by volume; permissionless HIP-3; licensed S&amp;P 500 perp; onshore routes filed.</td></tr>
+      <tr><td><b>Injective / Helix</b></td><td>Cosmos L1 (MultiVM)</td><td>iAssets; pre-IPO perps; Institutional Rail.</td></tr>
+      <tr><td><b>Lighter</b></td><td>Ethereum ZK rollup</td><td>No. 2 perp DEX by 30-day volume ($88.8B to Dec 8).<sup><a href="#r17">17</a></sup></td></tr>
+      <tr><td><b>Ostium</b></td><td>Arbitrum</td><td>RWA-first: over 90% of OI in stocks, commodities, FX and indices.</td></tr>
+      <tr><td><b>Synthetix / Kwenta</b></td><td>Base / Optimism</td><td>Synthetic liquidity for index and commodity perps.</td></tr>
+      <tr><td><b>Backpack</b><span class="tag">new</span></td><td>CEX, US-licensed</td><td>CFTC DCM + DCO and NFA FCM (Nov 2026): the CFTC's model for on-chain-style US perps.<sup><a href="#r11">11</a></sup></td></tr>
+      <tr><td><b>Canborsa</b></td><td>Canton Network</td><td>Institutional RWA perp DEX in beta; one to watch.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="q">Is there a place to track these projects?</h3>
+  <div class="cards">
+    <a class="card" href="https://helixapp.com/" target="_blank" rel="noopener"><span class="k">Native</span><h5>Helix</h5><p>Injective's order books, volume and OI.</p></a>
+    <a class="card" href="https://explorer.injective.network/" target="_blank" rel="noopener"><span class="k">Explorer</span><h5>Injective Explorer</h5><p>Transactions, validators, Burn Auctions.</p></a>
+    <a class="card" href="https://defillama.com/dexs/chain/injective" target="_blank" rel="noopener"><span class="k">Aggregator</span><h5>DefiLlama: Injective</h5><p>DEX volume by protocol, comparable across chains.</p></a>
+    <a class="card" href="https://app.rwa.xyz/" target="_blank" rel="noopener"><span class="k">RWA</span><h5>RWA.xyz</h5><p>Tokenized RWA value by chain and asset class.</p></a>
+    <a class="card" href="https://www.coingecko.com/learn/injective-rwa-perpetuals-global-markets" target="_blank" rel="noopener"><span class="k">Research</span><h5>CoinGecko: Injective RWA perps</h5><p>Reference article for this section.</p></a>
+    <a class="card" href="https://messari.io/report/injective-building-the-infrastructure-layer-for-onchain-rwa-derivatives" target="_blank" rel="noopener"><span class="k">Research</span><h5>Messari report</h5><p>Infrastructure layer for on-chain RWA derivatives.</p></a>
+  </div>
+</section>
+
+<!-- ============ 10 LESSONS ============ -->
+<section class="sec" id="lessons">
+  <div class="sec-head"><span class="no">10</span><h2>Perps under the hood: ten years of lessons</h2></div>
+  <p class="sec-intro">Every rule in a modern perp exchange was added after something broke. Condensed from the Wu Blockchain / @agintender long read (translated from Chinese in the previous edition).<sup><a href="#r39">39</a></sup></p>
+
+  <figure>
+    <svg viewBox="0 0 760 230" role="img" aria-label="Index, mark and funding">
+      <rect x="20" y="30" width="170" height="70" rx="10" class="card"/><text x="105" y="60" font-size="13.5" font-weight="700" text-anchor="middle">Spot exchanges</text><text x="105" y="80" font-size="12" text-anchor="middle" class="soft">Coinbase, Kraken…</text>
+      <rect x="220" y="30" width="160" height="70" rx="10" class="accbg"/><text x="300" y="60" font-size="13.5" font-weight="700" text-anchor="middle">Index price</text><text x="300" y="80" font-size="12" text-anchor="middle" class="soft">weighted spot average</text>
+      <rect x="410" y="30" width="160" height="70" rx="10" class="accbg"/><text x="490" y="60" font-size="13.5" font-weight="700" text-anchor="middle">Mark price</text><text x="490" y="80" font-size="12" text-anchor="middle" class="soft">index + smoothed gap</text>
+      <rect x="600" y="30" width="140" height="70" rx="10" class="shtbg"/><text x="670" y="60" font-size="13.5" font-weight="700" text-anchor="middle">Liquidation</text><text x="670" y="80" font-size="12" text-anchor="middle" class="soft">uses mark only</text>
+      <path d="M190 65 H220 M380 65 H410 M570 65 H600" class="aline"/>
+      <rect x="220" y="140" width="160" height="70" rx="10" class="card"/><text x="300" y="170" font-size="13.5" font-weight="700" text-anchor="middle">Perp order book</text><text x="300" y="190" font-size="12" text-anchor="middle" class="soft">last traded price</text>
+      <rect x="410" y="140" width="330" height="70" rx="10" class="viobg"/><text x="575" y="168" font-size="13.5" font-weight="700" text-anchor="middle">Funding rate</text><text x="575" y="190" font-size="12" text-anchor="middle">F = P + clamp(I − P, −0.05%, +0.05%)</text>
+      <path d="M380 175 H410" class="aline"/>
+    </svg>
+    <figcaption>Fig. 6. The pricing triad BitMEX introduced in 2016 (index, mark, funding). P = premium of perp over index; I = interest term (0.01%).</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Crisis</th><th>What broke</th><th>Rule it produced</th></tr></thead>
+    <tbody>
+      <tr><td>Aug 2018, OKEx</td><td>A ~50,000 BTC long went bankrupt; unrelated winners were clawed back</td><td>Position limits, bigger insurance funds, auto-deleveraging (ADL)</td></tr>
+      <tr><td>2019</td><td>All-or-nothing liquidations cascaded</td><td>Tiered, partial liquidation</td></tr>
+      <tr><td>Mar 12, 2020</td><td>Coin-margined "death spiral"; BitMEX offline</td><td>Stablecoin (USDT/USDC) margin became standard</td></tr>
+      <tr><td>2022</td><td>Institutions wanted capital efficiency</td><td>Portfolio margin, unified accounts</td></tr>
+      <tr><td>Late 2023, TRB</td><td>Funding weaponized by a spot whale</td><td>Dynamic funding intervals, wider caps</td></tr>
+      <tr><td>Apr 2025, ALPACA</td><td>Delisting squeeze</td><td>Staged leverage cuts, managed delistings</td></tr>
+      <tr><td>2025 to 2026</td><td>"Data plays": low-float tokens corrupt the index</td><td>No complete fix yet; the oracle is the weak link</td></tr>
+    </tbody>
+  </table></div>
+  <div class="worked">
+    <h4>Worked example: where the liquidation "surplus" goes</h4>
+    <div class="calc">100x long BTC at $50,000 → bankruptcy price ≈ $49,500 (−1%)
+Engine liquidates at $49,600
+Difference: $100 per BTC → paid into the insurance fund (not to you, not to the exchange)</div>
+    <p>If the fund runs dry, ADL closes the most profitable, most leveraged opposite positions. A steadily rising published insurance fund is a health signal.</p>
+  </div>
+  <div class="note"><h4>What it means for us</h4><ul>
+    <li>Read the contract spec: funding interval and cap, liquidation tiers, insurance fund disclosure.</li>
+    <li>Thin markets (long-tail coins, weekend stock perps) are a different game; size down.</li>
+    <li>For builders: a HIP-3 market's oracle is the same single point of failure the article warns about. Design for it.</li>
+  </ul></div>
+</section>
+
+<!-- ============ 11 ROADMAP ============ -->
+<section class="sec" id="roadmap">
+  <div class="sec-head"><span class="no">11</span><h2>A roadmap for our team</h2></div>
+  <p class="sec-intro">For Mosaic AI Solutions: a US blockchain and AI team that wants to (a) become a disciplined trader across crypto, equities, commodities, indices and pre-IPO exposure, and (b) build products for large and medium organizations entering on-chain finance. A learning and operating plan, not investment advice.</p>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Asset class</th><th>Compliant US route today</th><th>On-chain reference to study</th></tr></thead>
+    <tbody>
+      <tr><td>Crypto</td><td>Kraken (true perps), Coinbase, Robinhood (offshore venue)</td><td>Hyperliquid native markets</td></tr>
+      <tr><td>Equities</td><td>Kalshi stock perps; brokerage shares; Coinbase/Bitnomial pending</td><td>trade.xyz HIP-3 equities</td></tr>
+      <tr><td>Commodities</td><td>CME futures via a broker; Coinbase gold/silver futures</td><td>trade.xyz commodities</td></tr>
+      <tr><td>Indices</td><td>CME index futures</td><td>trade.xyz S&amp;P 500 (licensed)</td></tr>
+      <tr><td>Pre-IPO</td><td>Accredited private-market platforms; no US perp route</td><td>Injective pre-IPO perps (legal gray area; watch only)</td></tr>
+    </tbody>
+  </table></div>
+
+  <ol class="steps">
+    <li><b>Days 0 to 30: foundations.</b> Open derivatives accounts on Kraken and Coinbase; paper-trade the worked examples; build a trading journal; set a 1% per-trade risk rule; read every venue's contract spec.</li>
+    <li><b>Days 30 to 60: data and AI layer.</b> Pull Hyperliquid's public Info API and DefiLlama into a dashboard (funding, OI, HIP-3 equity volume, weekend gaps). Add an LLM agent that explains moves and flags oracle divergence, with no trading authority.</li>
+    <li><b>Days 60 to 90: small live trading, onshore.</b> Trade small size on regulated venues only; review weekly against the journal; extend to Kalshi stock perps and CME micro futures.</li>
+    <li><b>Build track (parallel).</b> Prototype a builder-code front-end or analytics product for non-US clients, and compliance tooling (KYC, ERC-3643-style permissioning, surveillance) aimed at the coming onshore Hyperliquid venues and their FCMs.</li>
+    <li><b>Tie-ins to our products.</b> <b>RWA Tracker</b>: add RWA-perp volume and stock-perp vs tokenized-stock panels. <b>Agentic Data Room</b>: parse ETF filings (S-1, 10-Q) and treasury-company reports such as PURR's. <b>Genie</b>: track whether permissioned HIP-3 books could one day list real-estate or private-asset references.</li>
+    <li><b>Gate reviews.</b> Before any step that touches offshore venues, client funds or market deployment, get securities, derivatives and tax counsel.</li>
+  </ol>
+</section>
+
+<!-- ============ 12 REFS ============ -->
+<section class="sec" id="refs">
+  <div class="sec-head"><span class="no">12</span><h2>Sources</h2></div>
+  <p class="sec-intro">Numbered as cited above. Commentary and video sources are opinion, not primary filings; figures are as of each source's date.</p>
+  <ol class="refs">
+    <li id="r1">a16z crypto, <a href="https://a16zcrypto.com/posts/article/what-are-perpetual-futures/#the-market-opportunity-for-perps" target="_blank" rel="noopener">"What Are Perpetual Futures?"</a></li>
+    <li id="r2">CoinGecko Research, <a href="https://www.coingecko.com/research/publications/state-of-crypto-perpetuals-report-2026" target="_blank" rel="noopener">State of Crypto Perpetuals Report 2026</a> (May 21, 2026)</li>
+    <li id="r3">DefiLlama, <a href="https://defillama.com/perps" target="_blank" rel="noopener">Perp DEX volume</a> and <a href="https://defillama.com/open-interest" target="_blank" rel="noopener">open interest</a></li>
+    <li id="r4">Kraken Blog, <a href="https://blog.kraken.com/product/kraken-derivatives/announcing-cftc-regulated-us-perps" target="_blank" rel="noopener">CFTC-regulated perpetual futures for US traders</a> (Jun 15, 2026)</li>
+    <li id="r5">CoinMarketCap Academy, <a href="https://coinmarketcap.com/academy/article/robinhood-us-crypto-perps-launch" target="_blank" rel="noopener">Robinhood Launches US Crypto Perps Routed to Non-US Venue</a> (Dec 8, 2026)</li>
+    <li id="r6">Robinhood Help, <a href="https://robinhood.com/us/en/support/articles/about-perpetual-futures/" target="_blank" rel="noopener">About perpetual futures</a> and <a href="https://robinhood.com/us/en/support/articles/perpetual-futures-fees/" target="_blank" rel="noopener">fees</a></li>
+    <li id="r7">Coinbase, <a href="https://www.coinbase.com/blog/perpetual-futures-have-arrived-in-the-us" target="_blank" rel="noopener">Perpetual futures have arrived in the US</a> (Jul 21, 2025)</li>
+    <li id="r8">Bloomberg, <a href="https://www.bloomberg.com/news/articles/2026-11-03/trading-on-us-stock-perpetuals-contracts-is-approved-by-cftc" target="_blank" rel="noopener">Trading on US Stock Perpetuals Contracts Is Approved by CFTC</a> (Nov 3, 2026); Ledger Insights, <a href="https://www.ledgerinsights.com/kalshi-first-to-launch-us-stock-perpetuals-as-wall-street-pushes-back/" target="_blank" rel="noopener">Kalshi first to launch US stock perpetuals</a></li>
+    <li id="r9">Blockstories, <a href="https://www.blockstories.io/b/perpetual-futures-shake-up-u-s-derivatives-markets" target="_blank" rel="noopener">Perpetual Futures Shake Up U.S. Derivatives Markets</a> (Nov 6, 2026)</li>
+    <li id="r10">CourtListener, <a href="https://www.courtlistener.com/docket/73500937/chicago-mercantile-exchange-inc-v-selig/" target="_blank" rel="noopener">Chicago Mercantile Exchange Inc. v. Selig</a> docket (D.D.C.)</li>
+    <li id="r11">crypto.news, <a href="https://crypto.news/cftc-hyperliquid-us-market-regulatory-pathways/" target="_blank" rel="noopener">CFTC chair outlines two paths for Hyperliquid's US entry</a> (Nov 20, 2026)</li>
+    <li id="r12">ICE, <a href="https://ir.theice.com/press/news-details/2026/Intercontinental-Exchange-and-TradeXYZ-to-Bring-Hyperliquid-Based-Perpetual-Markets-Onshore/default.aspx" target="_blank" rel="noopener">ICE and Trade[XYZ] to Bring Hyperliquid-Based Perpetual Markets Onshore</a> (Oct 29, 2026)</li>
+    <li id="r13">CryptoSlate, <a href="https://cryptoslate.com/nyse-owner-targets-hyperliquids-5-billion-trading-boom-but-the-liquidity-may-not-follow/" target="_blank" rel="noopener">NYSE owner targets Hyperliquid's $5 billion trading boom</a> (Nov 19, 2026)</li>
+    <li id="r14">CoinDesk, <a href="https://www.coindesk.com/markets/2026/09/16/payward-plans-to-offer-u-s-clients-onchain-perpetual-futures-on-hyperliquid" target="_blank" rel="noopener">Payward plans US on-chain perps on Hyperliquid</a> (Sep 16, 2026)</li>
+    <li id="r15">crypto.news, <a href="https://crypto.news/hyperliquid-strategies-fcm-registration-q3-profit/" target="_blank" rel="noopener">Hyperliquid Strategies seeks FCM registration, reports $620.6M Q3 profit</a> (Nov 5, 2026)</li>
+    <li id="r16">Incrypted, <a href="https://incrypted.com/en/hyperliquid-increased-quarterly-revenue-and-set-record-for-number-of-traders/" target="_blank" rel="noopener">summary of the Hyperliquid Research Collective Q3 2026 report</a> (Nov 13, 2026)</li>
+    <li id="r17">crypto.news, <a href="https://crypto.news/hyperliquid-record-revenue-hype-price-decline/" target="_blank" rel="noopener">Hyperliquid revenue hits record $32.8M as HYPE price falls</a> (Dec 8, 2026)</li>
+    <li id="r18">crypto.news, <a href="https://crypto.news/hyperliquid-price-down-today-hype-open-interest/" target="_blank" rel="noopener">Why is Hyperliquid price down today, December 11?</a></li>
+    <li id="r19">Coindoo, <a href="https://coindoo.com/hyperliquids-stock-market-hits-201b-zero-shares-owned/" target="_blank" rel="noopener">Hyperliquid's Stock Market Hits $201B – Zero Shares Owned</a> (Oct 22, 2026) <span class="tag">reference article</span></li>
+    <li id="r20">Dune via GlobeNewswire, <a href="https://www.globenewswire.com/news-release/2026/10/22/3386238/0/en/dune-launches-real-time-market-data-feeds-as-tokenized-u-s-stocks-move-onchain.html" target="_blank" rel="noopener">Dune launches real-time market data feeds</a> (Oct 22, 2026)</li>
+    <li id="r21">Coinperps, <a href="https://www.coinperps.com/etf" target="_blank" rel="noopener">Crypto ETF flows</a> (data to Dec 11, 2026)</li>
+    <li id="r22">Datawallet, <a href="https://www.datawallet.com/hyperliquid-etf-tracker" target="_blank" rel="noopener">Hyperliquid ETF tracker</a></li>
+    <li id="r23">Crypto Valley Journal, <a href="https://cryptovalleyjournal.com/investing/financial-products/fidelity-lays-the-groundwork-for-a-hyperliquid-etf/" target="_blank" rel="noopener">Fidelity lays the groundwork for a Hyperliquid ETF</a> (Dec 2, 2026)</li>
+    <li id="r24">Yahoo Finance / Stocktwits, <a href="https://finance.yahoo.com/markets/crypto/articles/bitwise-cio-sees-hyperliquid-becoming-061404336.html" target="_blank" rel="noopener">Bitwise CIO Sees Hyperliquid Becoming Finance's Next Amazon</a> (Nov 11, 2026)</li>
+    <li id="r25">Multicoin Capital, <a href="https://multicoin.capital/2026/06/25/hyperliquid-hype-analysis-and-valuation/" target="_blank" rel="noopener">Hyperliquid (HYPE) Analysis &amp; Valuation</a> (<a href="https://assets.ctfassets.net/qtbqvna1l0yq/2Ww5QUmNhe8q0OhTlkRzjJ/7d82ee41b8c59e1e68c32813de8d757b/Hyperliquid__HYPE__Analysis_and_Valuation_English.pdf" target="_blank" rel="noopener">full PDF</a>)</li>
+    <li id="r26">Pantera Capital, <a href="https://panteracapital.com/rise-of-perps-and-hyperliquid/" target="_blank" rel="noopener">Housing All of Finance: The Rise of Perps and Hyperliquid</a></li>
+    <li id="r27">CoinGecko, <a href="https://www.coingecko.com/learn/top-onchain-revenue-crypto-projects-2026" target="_blank" rel="noopener">Top On-Chain Revenue Crypto Projects 2026</a></li>
+    <li id="r28">CoinGecko, <a href="https://www.coingecko.com/learn/hyperliquid-hip3-hip4-tokenized-stocks-and-prediction-markets" target="_blank" rel="noopener">Hyperliquid's HIP-3 &amp; HIP-4</a></li>
+    <li id="r29">CoinGecko Research, <a href="https://www.coingecko.com/research/publications/rwa-report-2026" target="_blank" rel="noopener">2026 RWA Report</a>; <a href="https://www.coingecko.com/en/api/reports/tokenized-equities-sep-2026" target="_blank" rel="noopener">Tokenized Equities Report</a></li>
+    <li id="r30">CoinGecko, <a href="https://www.coingecko.com/learn/injective-rwa-perpetuals-global-markets" target="_blank" rel="noopener">Injective RWA Perpetuals: From Crypto to Global Markets</a></li>
+    <li id="r31">Hyperliquid Docs, <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-3-builder-deployed-perpetuals" target="_blank" rel="noopener">HIP-3: Builder-deployed perpetuals</a></li>
+    <li id="r32">Hyperliquid Docs, <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/trading/builder-codes" target="_blank" rel="noopener">Builder codes</a></li>
+    <li id="r33">Hyperliquid Docs, <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api" target="_blank" rel="noopener">API</a> and <a href="https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm" target="_blank" rel="noopener">HyperEVM</a></li>
+    <li id="r34">GitHub, <a href="https://github.com/hyperliquid-dex/hyperliquid-python-sdk/blob/master/examples/basic_builder_fee.py" target="_blank" rel="noopener">hyperliquid-python-sdk, basic_builder_fee.py</a></li>
+    <li id="r35">OAK Research, <a href="https://oakresearch.io/en/reports/protocols/hyperliquid-breaking-records-revenue-falling-should-worried-hype" target="_blank" rel="noopener">Hyperliquid: breaking records, revenue falling</a></li>
+    <li id="r36">Colossus, <a href="https://colossus.com/article/beyond-the-sky-jeffrey-yan-hyperliquid/" target="_blank" rel="noopener">Hyperliquid &amp; Jeffrey Yan: Beyond the Sky</a>; When Shift Happens, <a href="https://www.youtube.com/watch?v=2cC9IjixIww" target="_blank" rel="noopener">Jeff Yan, E159</a></li>
+    <li id="r37">Coin Bureau (YouTube), <a href="https://www.youtube.com/watch?v=Kqk8nAfI-O0" target="_blank" rel="noopener">Why Big Money Is Rushing Into Hyperliquid</a> (commentary)</li>
+    <li id="r38">Coin Bureau (YouTube), <a href="https://www.youtube.com/watch?v=EmCiLqrdhiA" target="_blank" rel="noopener">reference video</a> and <a href="https://www.youtube.com/watch?v=HRLzu9xdLDQ" target="_blank" rel="noopener">Why Wall Street Is Really Afraid of Hyperliquid</a> (commentary)</li>
+    <li id="r39">Wu Blockchain (compiled from @agintender), <a href="https://wublock.substack.com/p/the-evolution-of-the-algorithmic" target="_blank" rel="noopener">The Evolution of the Algorithmic Scythe in Perpetual Futures</a>; Coinglass live data</li>
+    <li id="r40">Injective, <a href="https://injective.com/blog/5-year-injective-anniversary" target="_blank" rel="noopener">Mainnet 5-Year Anniversary</a> and <a href="https://injective.com/blog/injective-becomes-the-largest-blockchain-for-tokenized-real-estate-as-publicly-traded-company-pentiv-surpasses-1-5-billion-in-onchain-mortgages" target="_blank" rel="noopener">tokenized real estate</a></li>
+    <li id="r41">Everstake on X, <a href="https://twitter.com/everstake_pool/status/2131328310571380885" target="_blank" rel="noopener">Injective RWA inflows</a> (secondary)</li>
+    <li id="r42">VanEck, <a href="https://www.vaneck.com/pl/en/blog/digital-assets/exploring-hyperliquid-redefining-derivatives-trading/?lang=en" target="_blank" rel="noopener">Exploring Hyperliquid</a></li>
+    <li id="r43">CoinLedger, <a href="https://coinledger.io/learn/what-is-hyperliquid" target="_blank" rel="noopener">What Is Hyperliquid?</a>; Coin Bureau, <a href="https://coinbureau.com/guides/how-to-use-hyperliquid" target="_blank" rel="noopener">How to use Hyperliquid</a></li>
+    <li id="r44">Pantera, CoinGecko, Dune and DefiLlama links in Section 8</li>
+    <li id="r45">Phantom Help, <a href="https://help.phantom.com/articles/trade-perps-in-phantom-42292249388307" target="_blank" rel="noopener">Trade perps in Phantom</a> (not available in the US)</li>
+    <li id="r46">MetaMask, <a href="https://metamask.io/perps" target="_blank" rel="noopener">Perps</a> (US excluded)</li>
+    <li id="r47">CoinGecko Research, <a href="https://www.coingecko.com/research/publications/top-hyperliquid-builders" target="_blank" rel="noopener">Top Hyperliquid Builders</a> (May 25, 2026)</li>
+    <li id="r48">The Block, <a href="https://www.theblock.co/post/402991" target="_blank" rel="noopener">Ventuals SpaceX market liquidations</a> (May 28, 2026)</li>
+    <li id="r49">CoinDesk, <a href="https://www.coindesk.com/markets/2026/11/20/cftc-tells-hyperliquid-and-crypto-rivals-no-special-rules-for-onchain-trading" target="_blank" rel="noopener">CFTC tells Hyperliquid and rivals: no special exemptions</a> (Nov 20, 2026)</li>
+    <li id="r50">Reuters, <a href="https://www.reuters.com/legal/government/trading-single-stock-perps-can-begin-us-regulator-says-2026-11-03/" target="_blank" rel="noopener">Cboe, Citadel Securities-backed group sues over single-stock perps</a> (Nov 3, 2026)</li>
+    <li id="r51">crypto.news, <a href="https://crypto.news/hyperliquid-post-quantum-cryptography-2027/" target="_blank" rel="noopener">Hyperliquid steps up quantum defense</a> (Dec 2026)</li>
+    <li id="r52">Tokenomist, <a href="https://tokenomist.ai/research/hype-tokenomics-330k-or-9-9m-hype-unlocks" target="_blank" rel="noopener">HYPE unlock research</a></li>
+    <li id="r53">Previous edition: <a href="https://sbanerjee2020.github.io/BlockchainBanerjee/perpetuals-hyperliquid-roadmap.html" target="_blank" rel="noopener">Perps, RWAs and Hyperliquid, v3 (Oct 21, 2026)</a></li>
+  </ol>
+</section>
+
+<!-- ============ AUTHOR ============ -->
+<section class="sec" id="about">
+  <div class="sec-head"><h2>About the author</h2></div>
+  <div class="author-card">
+    <img class="author-photo" alt="Portrait of Somnath Banerjee" width="120" height="120" src="data:image/jpeg;base64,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">
+    <div>
+      <h3>Somnath Banerjee</h3>
+      <div class="role">Co-Founder, Mosaic AI Solutions</div>
+      <p style="margin:0; color:var(--ink-soft); font-size:15px;">Writing at the intersection of crypto infrastructure and applied AI. A hands-on blockchain developer (Solidity, Hardhat, DeFi) who builds with multiple large language models. Mosaic AI builds the RWA Tracker, the Agentic Data Room and Genie for tokenized commercial real estate and private assets.</p>
+      <p style="font-size:14.5px;">Building on Hyperliquid, or applying AI to on-chain finance? Bring a use case and let's pressure-test it together.</p>
+      <div class="links">
+        <a href="https://www.mosaicai.co/" target="_blank" rel="noopener">🌐 mosaicai.co</a>
+        <a href="mailto:sbanerjee@mosaicai.co">✉️ Email</a>
+        <a href="https://calendly.com/sbanerjee-mosaicai/30min" target="_blank" rel="noopener">📅 Book a call</a>
+        <a href="https://www.linkedin.com/in/blockchainbanerjee/" target="_blank" rel="noopener">in BlockchainBanerjee</a>
+        <a href="https://sbanerjee2020.github.io/BlockchainBanerjee/" target="_blank" rel="noopener">📚 Somnath's Blockchain Blogs</a>
+      </div>
+    </div>
+  </div>
+  <footer class="site">
+    Perps, RWAs and Hyperliquid · Version 4.0 · Data as of Dec 13, 2026 · Built 2026-12-13 10:38 IST<br>
+    © 2026 Somnath Banerjee, Mosaic AI Solutions, Inc. Educational research; not investment, legal or tax advice. Figures change daily; verify against the live sources in Section 8.
+  </footer>
+</section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var KEY = 'perpsdesk-v4.0-edits';
+  var main = document.getElementById('doc');
+  var body = document.body;
+  var $ = function(id){ return document.getElementById(id); };
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},1800); }
+  function editable(on){
+    main.querySelectorAll('h1,h2,h3,h4,h5,p,li,td,th,blockquote,figcaption,.calc,.stat b,.stat span,.caption,.lede').forEach(function(el){
+      if (el.closest('svg')) return;
+      if (on) el.setAttribute('contenteditable','true'); else el.removeAttribute('contenteditable');
+    });
+  }
+  // restore saved edits
+  try { var saved = localStorage.getItem(KEY); if (saved) { main.innerHTML = saved; $('btnReset').classList.remove('hidden'); } } catch(e){}
+  // theme
+  try { var th = localStorage.getItem('perpsdesk-theme'); if (th) document.documentElement.setAttribute('data-theme', th); else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme','dark'); } catch(e){}
+  $('btnTheme').onclick = function(){ var d = document.documentElement.getAttribute('data-theme')==='dark' ? 'light':'dark'; document.documentElement.setAttribute('data-theme', d); try{localStorage.setItem('perpsdesk-theme', d);}catch(e){} };
+  $('btnEdit').onclick = function(){
+    var on = !body.classList.contains('editing');
+    body.classList.toggle('editing', on); editable(on);
+    this.classList.toggle('on', on); this.textContent = on ? '✓ Done' : '✎ Edit';
+    $('btnSave').classList.toggle('hidden', !on);
+    if (!on) save(true);
+  };
+  function cleanHTML(){ var c = main.cloneNode(true); c.querySelectorAll('[contenteditable]').forEach(function(el){el.removeAttribute('contenteditable');}); return c.innerHTML; }
+  function save(quiet){ try{ localStorage.setItem(KEY, cleanHTML()); $('btnReset').classList.remove('hidden'); if(!quiet) toast('Edits saved in this browser'); }catch(e){ toast('Could not save: '+e.message); } }
+  $('btnSave').onclick = function(){ save(false); };
+  $('btnReset').onclick = function(){ if (confirm('Discard all saved edits and reload the original page?')) { try{localStorage.removeItem(KEY);}catch(e){} location.reload(); } };
+  $('btnPrint').onclick = function(){ window.print(); };
+  $('btnDownload').onclick = function(){
+    var wasEditing = body.classList.contains('editing'); if (wasEditing) editable(false);
+    body.classList.remove('editing');
+    var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    if (wasEditing){ body.classList.add('editing'); editable(true); }
+    var ts = new Date(); var stamp = ts.getFullYear()+'-'+String(ts.getMonth()+1).padStart(2,'0')+'-'+String(ts.getDate()).padStart(2,'0');
+    var blob = new Blob([html], {type:'text/html'}); var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'perpetuals-hyperliquid-roadmap-v4.0-edited-'+stamp+'.html';
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast('Downloaded');
+  };
+})();
+</script>
+</body>
+</html>
